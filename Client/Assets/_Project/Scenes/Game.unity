@@ -386,7 +386,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ec88cb69c027df47963e3632a278a50, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Core.CameraFollow
-  _target: {fileID: 677635903}
+  _target: {fileID: 1165643555}
   _offset: {x: 0, y: 0}
   _smoothTime: 0.15
   _clampToBounds: 1
@@ -412,6 +412,7 @@ GameObject:
   - component: {fileID: 609502330}
   - component: {fileID: 609502329}
   - component: {fileID: 609502328}
+  - component: {fileID: 609502335}
   m_Layer: 0
   m_Name: Terrain
   m_TagString: Untagged
@@ -462,6 +463,10 @@ MonoBehaviour:
   _indestructibleTiles: []
   _fillTile: {fileID: 11400000, guid: e14460759369edf4586706af9d96cff3, type: 2}
   _topTile: {fileID: 11400000, guid: 0a8a5ed0688d8594994631b4ddbf59e4, type: 2}
+  _dropFloatingChunks: 1
+  _spawnDebris: 1
+  _debrisLifetime: 2.5
+  _maxDebris: 300
 --- !u!66 &609502330
 CompositeCollider2D:
   m_ObjectHideFlags: 0
@@ -24782,6 +24787,22 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
+--- !u!114 &609502335
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609502326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed38fa87194139846b141761753132ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Core.SpawnManager
+  _footWidth: 2
+  _edgeMargin: 4
+  _placeOnStart: 1
+  _drawGizmos: 1
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -24866,11 +24887,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!4 &677635903 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 880389234629525922, guid: a44fa17705eb1814bb82424ed61447b3, type: 3}
-  m_PrefabInstance: {fileID: 1761837424}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &814177986
 GameObject:
   m_ObjectHideFlags: 0
@@ -24916,6 +24932,11 @@ Transform:
   - {fileID: 609502327}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &1165643555 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2590670098601456477, guid: d9d27db5ec17a384aabbed06b8f5bffe, type: 3}
+  m_PrefabInstance: {fileID: 1364763647}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1364763647
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -24924,9 +24945,13 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1808620100620311519, guid: d9d27db5ec17a384aabbed06b8f5bffe, type: 3}
+      propertyPath: _acceptInput
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2590670098601456477, guid: d9d27db5ec17a384aabbed06b8f5bffe, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 158.5
+      value: 22.5
       objectReference: {fileID: 0}
     - target: {fileID: 2590670098601456477, guid: d9d27db5ec17a384aabbed06b8f5bffe, type: 3}
       propertyPath: m_LocalPosition.y
@@ -24983,7 +25008,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 880389234629525922, guid: a44fa17705eb1814bb82424ed61447b3, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 22.5
+      value: 158.5
       objectReference: {fileID: 0}
     - target: {fileID: 880389234629525922, guid: a44fa17705eb1814bb82424ed61447b3, type: 3}
       propertyPath: m_LocalPosition.y

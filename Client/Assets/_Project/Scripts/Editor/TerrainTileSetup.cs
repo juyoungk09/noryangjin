@@ -5,19 +5,12 @@ using UnityEngine.Tilemaps;
 
 namespace Noryangjin.EditorTools
 {
-    /// <summary>
-    /// 메뉴: Noryangjin > Terrain 타일 + 팔레트 갱신
-    /// Art/Sprites/Terrain 의 모든 스프라이트로 Tile 에셋을 만들고(이미 있으면 갱신)
-    /// Art/Tiles/Terrain 팔레트에 한 줄로 배치한다.
-    /// 타일 그림을 추가/수정한 뒤 다시 실행하면 된다.
-    /// </summary>
     public static class TerrainTileSetup
     {
         private const string SpriteFolder = "Assets/_Project/Art/Sprites/Terrain";
         private const string TileFolder = "Assets/_Project/Art/Tiles";
         private const string PalettePath = TileFolder + "/Terrain.prefab";
 
-        /// <summary>타일 에셋을 만들고(갱신), 팔레트가 있으면 채운다. 대화상자 없이 다른 도구에서 호출용.</summary>
         public static List<TileBase> EnsureTiles()
         {
             List<TileBase> tiles = CreateOrUpdateTiles();
@@ -54,7 +47,6 @@ namespace Noryangjin.EditorTools
         private static List<TileBase> CreateOrUpdateTiles()
         {
             var tiles = new List<TileBase>();
-            // 그림이 지워진 타일 에셋 정리
             foreach (string guid in AssetDatabase.FindAssets("t:Tile", new[] { TileFolder }))
             {
                 string p = AssetDatabase.GUIDToAssetPath(guid);
@@ -76,7 +68,7 @@ namespace Noryangjin.EditorTools
                 {
                     tile = ScriptableObject.CreateInstance<Tile>();
                     tile.sprite = sprite;
-                    tile.colliderType = Tile.ColliderType.Grid; // 칸 모양 그대로 충돌
+                    tile.colliderType = Tile.ColliderType.Grid;
                     AssetDatabase.CreateAsset(tile, tilePath);
                 }
                 else

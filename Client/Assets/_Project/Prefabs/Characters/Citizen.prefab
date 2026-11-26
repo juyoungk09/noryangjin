@@ -15,6 +15,8 @@ GameObject:
   - component: {fileID: 4121859485390091858}
   - component: {fileID: 5403259861794023333}
   - component: {fileID: 6054440653700362182}
+  - component: {fileID: 2465752116655217523}
+  - component: {fileID: 7217553290457217640}
   m_Layer: 0
   m_Name: Citizen
   m_TagString: Untagged
@@ -200,6 +202,9 @@ MonoBehaviour:
   _stepHeight: 1.05
   _stepProbe: 0.1
   _acceptInput: 1
+  _showDebug: 0
+  _knockbackGroundDecel: 18
+  _knockbackMinTime: 0.25
 --- !u!114 &6054440653700362182
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -213,3 +218,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Character.CharacterAnimator
   _walkThreshold: 0.1
+--- !u!114 &2465752116655217523
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2759305086978807983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 089be7e16780ed64093eedca80cbbaed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Character.CharacterHealth
+  _maxHp: 100
+  _deathY: -2
+--- !u!114 &7217553290457217640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2759305086978807983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e4052c02b9b6b649a669c8b5458feae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Weapon.WeaponUser
+  _weapons:
+  - {fileID: 11400000, guid: ef7d12cfa90ffbd499aceee2be7050fb, type: 2}
+  - {fileID: 11400000, guid: efe93f202cd976c42bd2a0891696662a, type: 2}
+  _crosshairSprite: {fileID: 21300000, guid: c725559ef79e0f2448019c40ca53f017, type: 3}
+  _crosshairDistance: 3

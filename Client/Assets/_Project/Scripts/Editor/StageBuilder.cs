@@ -11,28 +11,18 @@ using UnityEngine.Tilemaps;
 
 namespace Noryangjin.EditorTools
 {
-    /// <summary>
-    /// 메뉴: Noryangjin > 스테이지 만들기 > (도시)
-    /// 지금 열린 씬에
-    ///  - 가로 180칸 × 세로 약 34칸 맵에 언덕/골짜기 지형을 칠하고 (분할 정복: 중점 변위법)
-    ///  - 도시 배경(하늘·건물)을 2배 크기로 카메라 뒤에 붙이고, 배경의 길바닥 = 골짜기 높이로 맞추고
-    ///  - 카메라를 480×270 Pixel Perfect + 가로로 따라가기로 설정하고
-    ///  - 캐릭터가 없으면 Soldier / Citizen 프리팹을 양쪽 끝 평지에 세운다.
-    /// 같은 도시는 항상 같은 지형이 나온다. 다시 누르면 처음 상태로 되돌린다. Ctrl+Z로 취소 가능.
-    /// </summary>
     public static class StageBuilder
     {
-        // ---------------------------------------------------------------- 맵 설정
-        public const int MapWidth = 180;        // 칸 (화면 3개)
-        public const int RefWidth = 480;        // 화면 해상도 (px)
+        public const int MapWidth = 180;
+        public const int RefWidth = 480;
         public const int RefHeight = 270;
-        private const int MinGround = 10;       // 골짜기 높이 (배경 길바닥 높이)
-        private const int MaxGround = 22;       // 언덕 최대 높이
-        private const float CenterHill = 8f;    // 가운데 큰 언덕 높이 (넘겨 쏘기용)
-        private const float SideHill = 3f;      // 30% / 70% 지점 작은 언덕 높이
-        private const float NoiseAmplitude = 3.5f; // 랜덤 굴곡 크기
-        private const float Roughness = 0.55f;  // 단계마다 굴곡이 줄어드는 비율 (작을수록 완만)
-        private const int SpawnFlatHalf = 4;    // 시작 자리 평지 반폭 (칸)
+        private const int MinGround = 10;
+        private const int MaxGround = 22;
+        private const float CenterHill = 8f;
+        private const float SideHill = 3f;
+        private const float NoiseAmplitude = 3.5f;
+        private const float Roughness = 0.55f;
+        private const int SpawnFlatHalf = 4;
 
         private const string FarFolder = "Assets/_Project/Art/Sprites/Backgrounds/Far";
         private const string PrefabFolder = "Assets/_Project/Prefabs/Characters";
@@ -40,7 +30,7 @@ namespace Noryangjin.EditorTools
         private const string FillTileName = "ground";
         private const int Ppu = PixelArtImporter.PixelsPerUnit;
 
-        private static readonly Color UndergroundColor = new Color32(38, 38, 42, 255); // 파인 구멍 사이로 보이는 색
+        private static readonly Color UndergroundColor = new Color32(38, 38, 42, 255);
 
         [MenuItem("Noryangjin/스테이지 만들기/노량진", priority = 200)] private static void Noryangjin() => Build("noryangjin");
         [MenuItem("Noryangjin/스테이지 만들기/부산", priority = 201)] private static void Busan() => Build("busan");
@@ -67,15 +57,14 @@ namespace Noryangjin.EditorTools
                 return;
             }
 
-            float viewW = RefWidth / (float)Ppu;   // 60
-            float viewH = RefHeight / (float)Ppu;  // 33.75
+            float viewW = RefWidth / (float)Ppu;
+            float viewH = RefHeight / (float)Ppu;
             int[] spawnCols = { Mathf.RoundToInt(MapWidth * 0.12f), Mathf.RoundToInt(MapWidth * 0.88f) };
             int[] heights = GenerateHeights(MapWidth, StableSeed(city), spawnCols);
 
             Undo.IncrementCurrentGroup();
             int undoGroup = Undo.GetCurrentGroup();
 
-            // 1) 지형
             Tilemap tilemap = FindOrCreateTerrain();
             Undo.RegisterCompleteObjectUndo(tilemap, "Stage");
             tilemap.ClearAllTiles();
@@ -89,33 +78,27 @@ namespace Noryangjin.EditorTools
             tmSo.FindProperty("_fillTile").objectReferenceValue = fill;
             tmSo.ApplyModifiedProperties();
 
-            // 2) 캐릭터
-            Transform firstPlayer = PlaceCharacters(heights, spawnCols);
+            RemoveSceneCharacters();
 
-            // 3) 카메라 + 배경
-            Camera cam = SetupCamera(viewW, viewH, firstPlayer);
-            if (cam != null) SetupBackground(cam, farSprite, viewH);
+            Camera cam = SetupCamera(viewW, viewH, null);
+            if (cam != null)
+            {
+                SetupBackground(cam, farSprite, viewH);
+                SetupGameSystems(cam, tilemap.gameObject);
+            }
 
             Undo.CollapseUndoOperations(undoGroup);
             EditorSceneManager.MarkSceneDirty(tilemap.gameObject.scene);
             Debug.Log($"[StageBuilder] '{city}' 스테이지: {MapWidth}×{Mathf.CeilToInt(viewH)}칸, 땅 높이 {heights.Min()}~{heights.Max()}칸");
         }
 
-        // ---------------------------------------------------------------- 지형 생성 (분할 정복)
-
-        /// <summary>
-        /// 지형 높이 = 기본 모양(양쪽 낮고 가운데 언덕) + 랜덤 굴곡.
-        /// 랜덤 굴곡은 중점 변위법(Midpoint Displacement, 분할 정복):
-        ///   구간의 가운데 = 양 끝 평균 + 랜덤 값, 구간을 반으로 나눠 재귀 반복하며 랜덤 폭을 줄인다.
-        /// 마지막으로 시작 자리를 평평하게 다듬는다.
-        /// </summary>
         private static int[] GenerateHeights(int width, int seed, int[] spawnCols)
         {
             var rng = new System.Random(seed);
             int n = 1;
-            while (n < width - 1) n <<= 1;              // 2의 거듭제곱 구간
+            while (n < width - 1) n <<= 1;
 
-            var noise = new float[n + 1];               // 양 끝 0에서 시작
+            var noise = new float[n + 1];
             Displace(noise, 0, n, NoiseAmplitude, rng);
 
             var result = new int[width];
@@ -128,7 +111,6 @@ namespace Noryangjin.EditorTools
                 result[x] = Mathf.Clamp(Mathf.RoundToInt(h), MinGround, MaxGround);
             }
 
-            // 시작 자리 평지 (주변 높이의 평균으로)
             foreach (int c in spawnCols)
             {
                 int from = Mathf.Max(0, c - SpawnFlatHalf), to = Mathf.Min(width - 1, c + SpawnFlatHalf);
@@ -147,22 +129,18 @@ namespace Noryangjin.EditorTools
             Displace(h, mid, right, amplitude * Roughness, rng);
         }
 
-        // 종 모양 언덕 (center에서 1, 멀어질수록 0)
         private static float Gauss(float t, float center, float width)
         {
             float d = (t - center) / width;
             return Mathf.Exp(-d * d);
         }
 
-        // 도시 이름 → 항상 같은 시드 (string.GetHashCode는 실행마다 달라질 수 있어서 직접 계산)
         private static int StableSeed(string s)
         {
             int hash = 17;
             foreach (char ch in s) hash = hash * 31 + ch;
             return hash;
         }
-
-        // ---------------------------------------------------------------- 씬 오브젝트
 
         private static T GetOrAdd<T>(GameObject go) where T : Component
         {
@@ -171,7 +149,6 @@ namespace Noryangjin.EditorTools
             return comp;
         }
 
-        /// <summary>TerrainManager가 붙은 Tilemap을 찾고, 없으면 Grid/Terrain을 충돌 설정까지 만든다.</summary>
         private static Tilemap FindOrCreateTerrain()
         {
             var existing = Object.FindFirstObjectByType<TerrainManager>();
@@ -224,7 +201,6 @@ namespace Noryangjin.EditorTools
             ppc.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
             ppc.cropFrame = PixelPerfectCamera.CropFrame.None;
 
-            // 가로로만 따라가기 (세로는 맵 높이 = 화면 높이라 고정)
             var follow = GetOrAdd<CameraFollow>(cam.gameObject);
             var so = new SerializedObject(follow);
             if (target != null) so.FindProperty("_target").objectReferenceValue = target;
@@ -235,7 +211,6 @@ namespace Noryangjin.EditorTools
             return cam;
         }
 
-        /// <summary>배경을 카메라 자식으로 붙여 화면에 고정. 배경 아래 끝(길바닥) = 골짜기 높이.</summary>
         private static void SetupBackground(Camera cam, Sprite far, float viewH)
         {
             GameObject bgGo = GameObject.Find("Background");
@@ -253,18 +228,21 @@ namespace Noryangjin.EditorTools
             sr.sortingOrder = -20;
             sr.drawMode = SpriteDrawMode.Simple;
 
-            // 월드 기준: 배경 아래 끝이 y = MinGround 에 오도록. 카메라 y = viewH/2 고정.
             float camY = viewH / 2f;
-            Bounds b = far.bounds; // 피벗 가운데 기준
+            Bounds b = far.bounds;
             float worldCenterY = MinGround - b.min.y;
             bgGo.transform.localPosition = new Vector3(-b.center.x, worldCenterY - camY, 10f);
             bgGo.transform.localRotation = Quaternion.identity;
             bgGo.transform.localScale = Vector3.one;
+
+            var fitter = GetOrAdd<BackgroundFitter>(bgGo);
+            var so = new SerializedObject(fitter);
+            so.FindProperty("_groundY").floatValue = MinGround;
+            so.ApplyModifiedProperties();
         }
 
         private static Sprite LoadBackground(string path)
         {
-            // 배경은 2배 크기(PPU 4)로 보이게 설정 보장
             if (AssetImporter.GetAtPath(path) is TextureImporter imp &&
                 (imp.spritePixelsPerUnit != PixelArtImporter.BackgroundPixelsPerUnit || imp.filterMode != FilterMode.Point))
             {
@@ -277,51 +255,49 @@ namespace Noryangjin.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        private static Transform PlaceCharacters(int[] heights, int[] spawnCols)
+        private const string MarkerPath = "Assets/_Project/Art/Sprites/UI/active_marker.png";
+
+        private static void RemoveSceneCharacters()
         {
-            CharacterMovement[] existing = Object.FindObjectsByType<CharacterMovement>(FindObjectsSortMode.None)
-                .OrderBy(c => c.name).ToArray();
-            if (existing.Length > 0)
-            {
-                // 이미 있으면 시작 자리로 옮기고, 첫 번째 캐릭터만 조작 가능하게 (카메라도 첫 번째를 따라감)
-                for (int i = 0; i < existing.Length; i++)
-                {
-                    int col = spawnCols[Mathf.Min(i, spawnCols.Length - 1)];
-                    Undo.RecordObject(existing[i].transform, "Stage");
-                    existing[i].transform.position = new Vector3(col + 0.5f, heights[col] + 0.05f, 0f);
-                    SetAcceptInput(existing[i], i == 0);
-                }
-                return existing[0].transform;
-            }
-
-            string[] names = { "Soldier", "Citizen" };
-            Transform first = null;
-            for (int i = 0; i < names.Length; i++)
-            {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{names[i]}.prefab");
-                if (prefab == null)
-                {
-                    Debug.LogWarning($"[StageBuilder] {names[i]} 프리팹이 없습니다. 먼저 'Noryangjin > 캐릭터 시트 → 애니메이션 + 프리팹'을 실행하세요.");
-                    continue;
-                }
-
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-                Undo.RegisterCreatedObjectUndo(go, "Stage");
-                int col = spawnCols[i];
-                go.transform.position = new Vector3(col + 0.5f, heights[col] + 0.05f, 0f);
-                go.name = $"Player{i + 1}_{names[i]}";
-                if (first == null) first = go.transform;
-
-                // 2번째 캐릭터는 턴 시스템 전까지 조작 끔
-                SetAcceptInput(go.GetComponent<CharacterMovement>(), i == 0);
-            }
-            return first;
+            foreach (CharacterMovement m in Object.FindObjectsByType<CharacterMovement>(FindObjectsSortMode.None))
+                Undo.DestroyObjectImmediate(m.gameObject);
         }
 
-        private static void SetAcceptInput(CharacterMovement movement, bool accept)
+        private static void SetupGameSystems(Camera cam, GameObject terrainGo)
         {
-            var so = new SerializedObject(movement);
-            so.FindProperty("_acceptInput").boolValue = accept;
+            var oldSpawn = terrainGo.GetComponent<SpawnManager>();
+            if (oldSpawn != null) Undo.DestroyObjectImmediate(oldSpawn);
+
+            GameObject game = GameObject.Find("Game");
+            if (game == null)
+            {
+                game = new GameObject("Game");
+                Undo.RegisterCreatedObjectUndo(game, "Stage");
+            }
+            SpawnManager spawn = GetOrAdd<SpawnManager>(game);
+            TeamManager team = GetOrAdd<TeamManager>(game);
+
+            var so = new SerializedObject(team);
+            so.FindProperty("_spawn").objectReferenceValue = spawn;
+            so.FindProperty("_cameraFollow").objectReferenceValue = cam.GetComponent<CameraFollow>();
+            so.FindProperty("_markerSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(MarkerPath);
+
+            SerializedProperty teams = so.FindProperty("_teams");
+            if (teams.arraySize == 0)
+            {
+                (string name, string prefab)[] defaults = { ("군인", "Soldier"), ("시민", "Citizen") };
+                teams.arraySize = defaults.Length;
+                for (int i = 0; i < defaults.Length; i++)
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{defaults[i].prefab}.prefab");
+                    if (prefab == null)
+                        Debug.LogWarning($"[StageBuilder] {defaults[i].prefab} 프리팹이 없습니다. 먼저 'Noryangjin > 캐릭터 시트 → 애니메이션 + 프리팹'을 실행하세요.");
+                    SerializedProperty e = teams.GetArrayElementAtIndex(i);
+                    e.FindPropertyRelative("Name").stringValue = defaults[i].name;
+                    e.FindPropertyRelative("Prefab").objectReferenceValue = prefab;
+                    e.FindPropertyRelative("Count").intValue = 4;
+                }
+            }
             so.ApplyModifiedProperties();
         }
     }

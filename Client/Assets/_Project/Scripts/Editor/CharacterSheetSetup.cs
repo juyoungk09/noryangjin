@@ -9,14 +9,6 @@ using UnityEngine;
 
 namespace Noryangjin.EditorTools
 {
-    /// <summary>
-    /// 메뉴: Noryangjin > 캐릭터 시트 → 애니메이션 + 프리팹
-    /// Art/Sprites/Characters 의 가로로 이어붙인 시트(높이 24px, 프레임 24×24)를
-    /// 1) 프레임별 스프라이트로 자르고 (기준점: 발밑)
-    /// 2) Idle / Walk / Hurt / Dead 애니메이션 클립과 Animator Controller를 만들고
-    /// 3) 바로 쓸 수 있는 캐릭터 프리팹을 만든다.
-    /// 다시 실행하면 클립과 프리팹을 갱신한다 (스프라이트 참조는 유지).
-    /// </summary>
     public static class CharacterSheetSetup
     {
         private const string SheetFolder = "Assets/_Project/Art/Sprites/Characters";
@@ -24,7 +16,6 @@ namespace Noryangjin.EditorTools
         private const string PrefabFolder = "Assets/_Project/Prefabs/Characters";
         private const int FrameSize = 24;
 
-        // 프레임 배치 (시트 순서): 0~1 Idle, 2~5 Walk, 6 Hurt, 7 Dead
         private static readonly int[] IdleFrames = { 0, 1 };
         private static readonly int[] WalkFrames = { 2, 3, 4, 5 };
         private const int HurtFrame = 6;
@@ -41,8 +32,8 @@ namespace Noryangjin.EditorTools
                 var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 if (tex == null || tex.height != FrameSize || tex.width != FrameSize * FrameCount) continue;
 
-                string id = Path.GetFileNameWithoutExtension(path);   // soldier
-                string title = char.ToUpper(id[0]) + id.Substring(1); // Soldier
+                string id = Path.GetFileNameWithoutExtension(path);
+                string title = char.ToUpper(id[0]) + id.Substring(1);
 
                 Sprite[] frames = Slice(path, id);
                 if (frames.Length < FrameCount)
@@ -56,6 +47,8 @@ namespace Noryangjin.EditorTools
                 done.Add(title);
             }
 
+            if (done.Count > 0) CombatSetup.ApplyToPrefabs();
+
             AssetDatabase.SaveAssets();
             string msg = done.Count > 0
                 ? $"완료: {string.Join(", ", done)}\n\nPrefabs/Characters 의 프리팹을 씬에 끌어다 놓으면 됩니다."
@@ -63,8 +56,6 @@ namespace Noryangjin.EditorTools
             Debug.Log("[CharacterSheetSetup] " + msg);
             EditorUtility.DisplayDialog("캐릭터 시트", msg, "확인");
         }
-
-        // ---------------------------------------------------------------- 자르기
 
         private static Sprite[] Slice(string path, string id)
         {
@@ -81,7 +72,6 @@ namespace Noryangjin.EditorTools
             ISpriteEditorDataProvider dp = factory.GetSpriteEditorDataProviderFromObject(importer);
             dp.InitSpriteEditorDataProvider();
 
-            // 다시 실행해도 같은 ID를 쓰도록 (애니메이션 참조가 끊어지지 않게)
             Dictionary<string, GUID> oldIds = dp.GetSpriteRects().ToDictionary(r => r.name, r => r.spriteID);
 
             var rects = new List<SpriteRect>();
@@ -111,8 +101,6 @@ namespace Noryangjin.EditorTools
                 .ToArray();
         }
 
-        // ---------------------------------------------------------------- 애니메이션
-
         private static AnimatorController BuildAnimations(string title, Sprite[] f)
         {
             string folder = $"{AnimFolder}/{title}";
@@ -120,14 +108,13 @@ namespace Noryangjin.EditorTools
 
             AnimationClip idle = MakeClip($"{folder}/{title}_Idle.anim", IdleFrames.Select(i => f[i]).ToArray(), 2f, true);
             AnimationClip walk = MakeClip($"{folder}/{title}_Walk.anim", WalkFrames.Select(i => f[i]).ToArray(), 8f, true);
-            AnimationClip hurt = MakeClip($"{folder}/{title}_Hurt.anim", new[] { f[HurtFrame] }, 2.5f, false); // 0.4초
+            AnimationClip hurt = MakeClip($"{folder}/{title}_Hurt.anim", new[] { f[HurtFrame] }, 2.5f, false);
             AnimationClip dead = MakeClip($"{folder}/{title}_Dead.anim", new[] { f[DeadFrame] }, 1f, false);
 
             string ctrlPath = $"{folder}/{title}.controller";
             var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath);
             if (ctrl != null)
             {
-                // 이미 있으면 상태의 클립만 갱신
                 foreach (ChildAnimatorState s in ctrl.layers[0].stateMachine.states)
                 {
                     if (s.state.name == "Idle") s.state.motion = idle;
@@ -160,12 +147,12 @@ namespace Noryangjin.EditorTools
             t.AddCondition(AnimatorConditionMode.If, 0, "Hurt");
             t.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
 
-            t = sHurt.AddTransition(sIdle);           // 피격 모션이 끝나면 Idle로
+            t = sHurt.AddTransition(sIdle);
             t.hasExitTime = true; t.exitTime = 1f; t.duration = 0f; t.hasFixedDuration = true;
 
             t = Instant(sm.AddAnyStateTransition(sDead));
             t.AddCondition(AnimatorConditionMode.If, 0, "Dead");
-            t = Instant(sDead.AddTransition(sIdle));    // 되살리기 (테스트용)
+            t = Instant(sDead.AddTransition(sIdle));
             t.AddCondition(AnimatorConditionMode.IfNot, 0, "Dead");
 
             EditorUtility.SetDirty(ctrl);
@@ -188,7 +175,6 @@ namespace Noryangjin.EditorTools
             if (isNew) clip = new AnimationClip();
             clip.frameRate = fps;
 
-            // 마지막 프레임도 1/fps 동안 보이도록 끝에 같은 그림을 한 번 더 둔다
             var keys = new ObjectReferenceKeyframe[sprites.Length + 1];
             for (int i = 0; i < sprites.Length; i++)
                 keys[i] = new ObjectReferenceKeyframe { time = i / fps, value = sprites[i] };
@@ -205,8 +191,6 @@ namespace Noryangjin.EditorTools
             else EditorUtility.SetDirty(clip);
             return clip;
         }
-
-        // ---------------------------------------------------------------- 프리팹
 
         private static void BuildPrefab(string title, Sprite firstFrame, RuntimeAnimatorController controller)
         {
@@ -230,7 +214,6 @@ namespace Noryangjin.EditorTools
                 go.AddComponent<CharacterMovement>();
                 go.AddComponent<CharacterAnimator>();
 
-                // 24×24 프레임 중 몸통 부분만 (가로 12px, 세로 22px), 발밑 기준
                 col.direction = CapsuleDirection2D.Vertical;
                 col.size = new Vector2(1.5f, 2.75f);
                 col.offset = new Vector2(0f, 1.375f);

@@ -1,16 +1,16 @@
+using Noryangjin.Weapon;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Noryangjin.Terrain
 {
-    /// <summary>
-    /// 테스트용: 마우스 오른쪽 클릭한 곳을 폭파한다. 무기가 생기면 지운다.
-    /// 아무 오브젝트에나 붙이면 된다 (예: Terrain).
-    /// </summary>
     public class DebugExplodeOnClick : MonoBehaviour
     {
-        [Tooltip("폭발 반경 (칸)")]
+        [Tooltip("땅 파이는 반경 (칸)")]
         [SerializeField] private float _radius = 3f;
+        [Tooltip("캐릭한테 들어가는 최대 데미지 (0이면 땅만 팜)")]
+        [SerializeField] private int _damage = 30;
+        [SerializeField] private float _knockback = 12f;
 
         private Camera _cam;
 
@@ -22,8 +22,9 @@ namespace Noryangjin.Terrain
 
             if (_cam == null) _cam = Camera.main;
             Vector2 world = _cam.ScreenToWorldPoint(mouse.position.ReadValue());
-            int removed = TerrainManager.Instance.Explode(world, _radius);
-            Debug.Log($"[DebugExplode] {world} 반경 {_radius} → 블록 {removed}개 제거");
+
+            if (_damage > 0) Combat.Explode(world, _radius, _radius * 1.4f, _damage, _knockback);
+            else TerrainManager.Instance.Explode(world, _radius);
         }
     }
 }

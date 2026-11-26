@@ -15,6 +15,8 @@ GameObject:
   - component: {fileID: 2988025633332882923}
   - component: {fileID: 1808620100620311519}
   - component: {fileID: 3617272336202399646}
+  - component: {fileID: 1491104437639688345}
+  - component: {fileID: 1273262486419267812}
   m_Layer: 0
   m_Name: Soldier
   m_TagString: Untagged
@@ -200,6 +202,9 @@ MonoBehaviour:
   _stepHeight: 1.05
   _stepProbe: 0.1
   _acceptInput: 1
+  _showDebug: 0
+  _knockbackGroundDecel: 18
+  _knockbackMinTime: 0.25
 --- !u!114 &3617272336202399646
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -213,3 +218,34 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Character.CharacterAnimator
   _walkThreshold: 0.1
+--- !u!114 &1491104437639688345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8559370206072425065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 089be7e16780ed64093eedca80cbbaed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Character.CharacterHealth
+  _maxHp: 100
+  _deathY: -2
+--- !u!114 &1273262486419267812
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8559370206072425065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e4052c02b9b6b649a669c8b5458feae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Weapon.WeaponUser
+  _weapons:
+  - {fileID: 11400000, guid: 6669ed5515978bb42bf50d524beb3381, type: 2}
+  - {fileID: 11400000, guid: 83f698de61dc2aa4fb560cdbc773b829, type: 2}
+  _crosshairSprite: {fileID: 21300000, guid: c725559ef79e0f2448019c40ca53f017, type: 3}
+  _crosshairDistance: 3

@@ -2,35 +2,46 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using Random = UnityEngine.Random;
 
 namespace Noryangjin.Terrain
 {
-    /// <summary>
-    /// 지형 Tilemap 관리: 폭발 시 반경 안의 블록을 지운다.
-    /// 충돌(Tilemap Collider 2D + Composite Collider 2D)은 Unity가 자동으로 갱신한다.
-    /// 지형 Tilemap(Terrain) 오브젝트에 붙인다.
-    /// </summary>
     [RequireComponent(typeof(Tilemap))]
     public class TerrainManager : MonoBehaviour
     {
         public static TerrainManager Instance { get; private set; }
 
-        [Tooltip("부서지지 않는 타일 (없으면 비워둠)")]
+        [Tooltip("안 부서지는 타일 (없으면 비워둠). 떠 있는 땅 찾을 때 바닥처럼 기준이 됨")]
         [SerializeField] private TileBase[] _indestructibleTiles;
 
-        [Header("표면 갱신 (선택)")]
+        [Header("윗면 바꾸기 (안 써도 됨)")]
         [Tooltip("땅 속 타일 (ground)")]
         [SerializeField] private TileBase _fillTile;
-        [Tooltip("맨 윗면 타일 (ground_top). 폭발로 새로 드러난 윗면을 이 타일로 바꾼다")]
+        [Tooltip("맨 위 타일 (ground_top). 터져서 새로 드러난 윗면을 이걸로 바꿈")]
         [SerializeField] private TileBase _topTile;
+
+        [Header("떠 있는 땅 (BFS)")]
+        [Tooltip("터지고 나서 바닥이랑 끊긴 블록 무너뜨림")]
+        [SerializeField] private bool _dropFloatingChunks = true;
+        [Tooltip("무너지는 블록 파편으로 튀게 함")]
+        [SerializeField] private bool _spawnDebris = true;
+        [SerializeField] private float _debrisLifetime = 2.5f;
+        [SerializeField] private int _maxDebris = 300;
 
         private Tilemap _tilemap;
         private readonly HashSet<TileBase> _indestructible = new();
         private readonly List<Vector3Int> _cells = new();
+        private readonly List<Vector3Int> _floating = new();
         private readonly List<Collider2D> _nearby = new();
+        private readonly Queue<Vector2Int> _queue = new();
 
-        /// <summary>폭발로 블록이 지워진 뒤 호출 (위치, 반경, 지운 블록 수). 이펙트/네트워크용.</summary>
+        private static readonly int[] Dx = { 1, -1, 0, 0 };
+        private static readonly int[] Dy = { 0, 0, 1, -1 };
+
         public event Action<Vector2, float, int> Exploded;
+
+        public int LastVisitedCount { get; private set; }
+        public int LastFloatingCount { get; private set; }
 
         public Tilemap Tilemap => _tilemap;
 
@@ -47,9 +58,6 @@ namespace Noryangjin.Terrain
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>
-        /// worldPos 중심, radius(칸 단위) 원 안의 블록을 지운다. 지운 블록 수를 돌려준다.
-        /// </summary>
         public int Explode(Vector2 worldPos, float radius)
         {
             Vector3Int center = _tilemap.WorldToCell(worldPos);
@@ -62,17 +70,24 @@ namespace Noryangjin.Terrain
             {
                 var cell = new Vector3Int(center.x + dx, center.y + dy, 0);
                 Vector2 cellCenter = _tilemap.GetCellCenterWorld(cell);
-                if ((cellCenter - worldPos).sqrMagnitude > r2) continue;   // 원 밖
+                if ((cellCenter - worldPos).sqrMagnitude > r2) continue;
 
                 TileBase tile = _tilemap.GetTile(cell);
-                if (tile == null || _indestructible.Contains(tile)) continue; // 빈칸, 기반암
+                if (tile == null || _indestructible.Contains(tile)) continue;
                 _cells.Add(cell);
             }
 
             if (_cells.Count > 0)
             {
-                // 칸마다 SetTile 하지 않고 한 번에 지운다 (충돌 재계산도 한 번)
                 _tilemap.SetTiles(_cells.ToArray(), new TileBase[_cells.Count]);
+
+                if (_dropFloatingChunks)
+                {
+                    int floating = RemoveFloatingChunks();
+                    if (floating > 0)
+                        Debug.Log($"[TerrainManager] BFS: 바닥과 연결된 블록 {LastVisitedCount}개 방문, 떠 있는 블록 {floating}개 무너짐");
+                }
+
                 RefreshExposedTops();
                 WakeBodiesNear(worldPos, radius + 3f);
             }
@@ -81,10 +96,80 @@ namespace Noryangjin.Terrain
             return _cells.Count;
         }
 
-        /// <summary>해당 위치에 블록이 있는가</summary>
         public bool IsSolid(Vector2 worldPos) => _tilemap.GetTile(_tilemap.WorldToCell(worldPos)) != null;
 
-        // 지워진 칸 바로 아래가 속 타일이면 윗면 타일로 바꿔서 경계선이 보이게 한다
+        private int RemoveFloatingChunks()
+        {
+            BoundsInt b = _tilemap.cellBounds;
+            int w = b.size.x, h = b.size.y;
+            LastVisitedCount = 0;
+            LastFloatingCount = 0;
+            if (w <= 0 || h <= 0) return 0;
+
+            TileBase[] tiles = _tilemap.GetTilesBlock(b);
+            var visited = new bool[w * h];
+            _queue.Clear();
+
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                if (tiles[i] == null) continue;
+                bool bottomRow = i < w;
+                if (bottomRow || _indestructible.Contains(tiles[i]))
+                {
+                    visited[i] = true;
+                    _queue.Enqueue(new Vector2Int(i % w, i / w));
+                }
+            }
+
+            while (_queue.Count > 0)
+            {
+                Vector2Int cur = _queue.Dequeue();
+                LastVisitedCount++;
+                for (int d = 0; d < 4; d++)
+                {
+                    int nx = cur.x + Dx[d], ny = cur.y + Dy[d];
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                    int ni = ny * w + nx;
+                    if (visited[ni] || tiles[ni] == null) continue;
+                    visited[ni] = true;
+                    _queue.Enqueue(new Vector2Int(nx, ny));
+                }
+            }
+
+            _floating.Clear();
+            for (int i = 0; i < tiles.Length; i++)
+                if (tiles[i] != null && !visited[i])
+                    _floating.Add(new Vector3Int(b.xMin + i % w, b.yMin + i / w, 0));
+
+            LastFloatingCount = _floating.Count;
+            if (_floating.Count == 0) return 0;
+
+            if (_spawnDebris)
+                for (int i = 0; i < _floating.Count && i < _maxDebris; i++)
+                    SpawnDebris(_floating[i]);
+
+            _tilemap.SetTiles(_floating.ToArray(), new TileBase[_floating.Count]);
+            _cells.AddRange(_floating);
+            return _floating.Count;
+        }
+
+        private void SpawnDebris(Vector3Int cell)
+        {
+            Sprite sprite = _tilemap.GetSprite(cell);
+            if (sprite == null) return;
+
+            var go = new GameObject("Debris");
+            go.transform.position = _tilemap.GetCellCenterWorld(cell);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = 5;
+            var rb = go.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 3f;
+            rb.linearVelocity = new Vector2(Random.Range(-1.5f, 1.5f), Random.Range(0f, 2f));
+            rb.angularVelocity = Random.Range(-180f, 180f);
+            Destroy(go, _debrisLifetime);
+        }
+
         private void RefreshExposedTops()
         {
             if (_fillTile == null || _topTile == null) return;
@@ -95,7 +180,6 @@ namespace Noryangjin.Terrain
             }
         }
 
-        // 멈춰서 잠든 물체는 발밑이 사라져도 안 떨어질 수 있으므로 깨운다
         private void WakeBodiesNear(Vector2 pos, float range)
         {
             var filter = new ContactFilter2D { useTriggers = true };

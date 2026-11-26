@@ -4,34 +4,35 @@ using UnityEngine.InputSystem;
 
 namespace Noryangjin.Character
 {
-    /// <summary>
-    /// 블록 지형 위 캐릭터 이동: 좌우 이동, 점프, 1칸 턱 자동 오르기.
-    /// 입력은 프로젝트 전역 Input Actions(Player/Move, Player/Jump)를 사용한다.
-    /// AcceptInput을 끄면 조작을 받지 않는다 (나중에 TurnManager가 현재 차례 캐릭터만 켬).
-    /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D))]
     public class CharacterMovement : MonoBehaviour
     {
         [Header("이동")]
-        [Tooltip("초당 이동 칸 수")]
+        [Tooltip("1초에 몇 칸 가는지")]
         [SerializeField] private float _moveSpeed = 5f;
-        [Tooltip("점프 시 위쪽 속도")]
+        [Tooltip("점프할 때 위로 튀는 속도")]
         [SerializeField] private float _jumpSpeed = 11f;
-        [Tooltip("공중에서 좌우 조작이 먹히는 정도 (0이면 공중 조작 없음)")]
+        [Tooltip("공중에서 좌우 얼마나 먹히는지 (0이면 공중에선 못 움직임)")]
         [SerializeField] private float _airControl = 20f;
 
-        [Header("턱 오르기")]
-        [Tooltip("자동으로 올라갈 수 있는 턱 높이 (1칸 = 1)")]
+        [Header("턱 넘기")]
+        [Tooltip("알아서 올라가는 턱 높이 (1이 1칸)")]
         [SerializeField] private float _stepHeight = 1.05f;
-        [Tooltip("앞쪽을 검사하는 거리")]
+        [Tooltip("앞에 막혔는지 보는 거리")]
         [SerializeField] private float _stepProbe = 0.1f;
 
         [Header("조작")]
         [SerializeField] private bool _acceptInput = true;
 
-        [Header("디버그")]
-        [Tooltip("Play 중 화면 왼쪽 위에 입력/이동 상태 표시")]
-        [SerializeField] private bool _showDebug = true;
+        [Header("디버그용")]
+        [Tooltip("켜면 플레이 중에 왼쪽 위에 입력이랑 속도 뜸")]
+        [SerializeField] private bool _showDebug = false;
+
+        [Header("넉백")]
+        [Tooltip("넉백 맞고 땅에서 미끄러지는 거 멈추는 세기 (클수록 빨리 멈춤)")]
+        [SerializeField] private float _knockbackGroundDecel = 18f;
+        [Tooltip("넉백 맞고 최소 이만큼은 조작 안 됨")]
+        [SerializeField] private float _knockbackMinTime = 0.25f;
 
         private Rigidbody2D _rb;
         private CapsuleCollider2D _col;
@@ -45,9 +46,27 @@ namespace Noryangjin.Character
 
         private float _moveInput;
         private bool _jumpRequested;
+        private float _knockbackTimer;
 
         public bool IsGrounded { get; private set; }
-        public int Facing { get; private set; } = 1; // 1 = 오른쪽, -1 = 왼쪽
+        public int Facing { get; private set; } = 1;
+        public bool IsKnockedBack { get; private set; }
+        public bool IsSettled => !IsKnockedBack && (_rb.IsSleeping() || _rb.linearVelocity.sqrMagnitude < 0.05f);
+
+        public void ApplyKnockback(Vector2 velocity)
+        {
+            _rb.WakeUp();
+            _rb.linearVelocity = velocity;
+            IsKnockedBack = true;
+            _knockbackTimer = _knockbackMinTime;
+        }
+
+        public void SetFacing(int dir)
+        {
+            if (dir == 0) return;
+            Facing = dir > 0 ? 1 : -1;
+            if (_sprite) _sprite.flipX = Facing < 0;
+        }
 
         public bool AcceptInput
         {
@@ -65,15 +84,13 @@ namespace Noryangjin.Character
             _col = GetComponent<CapsuleCollider2D>();
             _sprite = GetComponentInChildren<SpriteRenderer>();
 
-            // 물리 설정 (인스펙터에서 깜빡해도 되도록 코드에서 고정)
             _rb.bodyType = RigidbodyType2D.Dynamic;
             _rb.freezeRotation = true;
             _rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             _rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             if (_col.sharedMaterial == null)
-                _col.sharedMaterial = new PhysicsMaterial2D("NoFriction") { friction = 0f, bounciness = 0f }; // 벽에 달라붙지 않게
+                _col.sharedMaterial = new PhysicsMaterial2D("NoFriction") { friction = 0f, bounciness = 0f };
 
-            // 발밑 접촉만 '땅'으로 인정 (접촉면이 위를 향할 때)
             _groundFilter = new ContactFilter2D();
             _groundFilter.SetNormalAngle(45f, 135f);
             _solidFilter = new ContactFilter2D { useTriggers = false };
@@ -92,7 +109,6 @@ namespace Noryangjin.Character
 
         private void Start()
         {
-            // 진단: 조작 가능한 캐릭터가 하나도 없으면 알려준다 (한 번만)
             if (_inputChecked) return;
             _inputChecked = true;
             var all = FindObjectsByType<CharacterMovement>(FindObjectsSortMode.None);
@@ -125,7 +141,7 @@ namespace Noryangjin.Character
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => _inputChecked = false; // Domain Reload 꺼져 있어도 매 Play마다 다시 검사
+        private static void ResetStatics() => _inputChecked = false;
 
         private void Update()
         {
@@ -138,6 +154,18 @@ namespace Noryangjin.Character
         {
             IsGrounded = _rb.IsTouching(_groundFilter);
 
+            if (IsKnockedBack)
+            {
+                _knockbackTimer -= Time.fixedDeltaTime;
+                Vector2 kv = _rb.linearVelocity;
+                if (IsGrounded) kv.x = Mathf.MoveTowards(kv.x, 0f, _knockbackGroundDecel * Time.fixedDeltaTime);
+                _rb.linearVelocity = kv;
+                if (_knockbackTimer <= 0f && IsGrounded && Mathf.Abs(kv.x) < 0.3f && Mathf.Abs(kv.y) < 0.5f)
+                    IsKnockedBack = false;
+                _jumpRequested = false;
+                return;
+            }
+
             float dir = Mathf.Abs(_moveInput) > 0.1f ? Mathf.Sign(_moveInput) : 0f;
             if (dir != 0f)
             {
@@ -148,13 +176,12 @@ namespace Noryangjin.Character
             Vector2 v = _rb.linearVelocity;
             if (IsGrounded)
             {
-                v.x = dir * _moveSpeed;           // 땅에서는 바로 멈추고 바로 출발
+                v.x = dir * _moveSpeed;
                 if (dir != 0f) TryStepUp(dir);
                 if (_jumpRequested) v.y = _jumpSpeed;
             }
             else if (dir != 0f)
             {
-                // 공중에서는 속도를 덮어쓰지 않고 조금씩만 조절 (넉백이 유지되도록)
                 v.x = Mathf.MoveTowards(v.x, dir * _moveSpeed, _airControl * Time.fixedDeltaTime);
             }
 
@@ -162,19 +189,16 @@ namespace Noryangjin.Character
             _rb.linearVelocity = v;
         }
 
-        /// <summary>앞이 1칸 턱으로 막혀 있고 그 위가 비어 있으면 올라간다.</summary>
         private void TryStepUp(float dir)
         {
             Bounds b = _col.bounds;
 
-            // 1) 발 앞쪽 낮은 영역이 막혔는가
             var lowCenter = new Vector2(
                 dir > 0f ? b.max.x + _stepProbe * 0.5f : b.min.x - _stepProbe * 0.5f,
                 b.min.y + _stepHeight * 0.5f + 0.02f);
             var lowSize = new Vector2(_stepProbe, _stepHeight - 0.04f);
             if (!IsBlocked(lowCenter, lowSize)) return;
 
-            // 2) 턱 높이만큼 올라간 위치에 몸 전체가 들어갈 공간이 있는가
             var upCenter = (Vector2)b.center + new Vector2(dir * _stepProbe, _stepHeight);
             var upSize = (Vector2)b.size - new Vector2(0.05f, 0.05f);
             if (IsBlocked(upCenter, upSize)) return;
@@ -190,7 +214,6 @@ namespace Noryangjin.Character
             return false;
         }
 
-        // 컴포넌트를 처음 붙였을 때 스프라이트 크기에 맞춰 콜라이더 크기를 자동 설정
         private void Reset()
         {
             var col = GetComponent<CapsuleCollider2D>();
@@ -204,7 +227,6 @@ namespace Noryangjin.Character
         }
 
 #if UNITY_EDITOR
-        // Scene 창에서 턱 검사 영역 보기
         private void OnDrawGizmosSelected()
         {
             var col = GetComponent<CapsuleCollider2D>();
