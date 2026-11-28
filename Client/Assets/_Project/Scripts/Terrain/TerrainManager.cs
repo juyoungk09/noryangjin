@@ -44,6 +44,8 @@ namespace Noryangjin.Terrain
         public int LastFloatingCount { get; private set; }
 
         public Tilemap Tilemap => _tilemap;
+        public TileBase TopTile => _topTile;
+        public TileBase FillTile => _fillTile;
 
         private void Awake()
         {

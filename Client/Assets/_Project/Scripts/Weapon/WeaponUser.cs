@@ -13,8 +13,14 @@ namespace Noryangjin.Weapon
         [SerializeField] private WeaponData[] _weapons = Array.Empty<WeaponData>();
         [SerializeField] private Sprite _crosshairSprite;
         [SerializeField] private float _crosshairDistance = 3f;
+        [Tooltip("궤적 미리보기 점 개수")]
+        [SerializeField] private int _previewDots = 32;
 
         public static event Action<WeaponUser, WeaponData> AnyFired;
+
+        private static Sprite _dotSprite;
+        private Vector2[] _previewPoints;
+        private SpriteRenderer[] _dots;
 
         private CharacterMovement _movement;
         private CharacterHealth _health;
@@ -44,6 +50,7 @@ namespace Noryangjin.Weapon
 
         private void Start()
         {
+            CreatePreviewDots();
             if (_crosshairSprite == null) return;
             var go = new GameObject("Crosshair");
             go.transform.SetParent(transform, false);
@@ -54,8 +61,56 @@ namespace Noryangjin.Weapon
             go.SetActive(false);
         }
 
+        private void OnDestroy()
+        {
+            if (_dots == null) return;
+            foreach (SpriteRenderer d in _dots)
+                if (d != null) Destroy(d.gameObject);
+        }
+
+        private void CreatePreviewDots()
+        {
+            if (_dotSprite == null)
+                _dotSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 16f);
+
+            _previewPoints = new Vector2[_previewDots];
+            _dots = new SpriteRenderer[_previewDots];
+            for (int i = 0; i < _previewDots; i++)
+            {
+                var go = new GameObject("PreviewDot");
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = _dotSprite;
+                sr.sortingOrder = 44;
+                go.SetActive(false);
+                _dots[i] = sr;
+            }
+        }
+
+        private void UpdatePreview(bool canAttack)
+        {
+            if (_dots == null) return;
+            WeaponData w = Current;
+            int count = 0;
+            if (canAttack && IsCharging && w != null && w.HasPreview)
+                count = w.Predict(this, AimDir, Power, _previewPoints);
+
+            for (int i = 0; i < _dots.Length; i++)
+            {
+                bool show = i < count;
+                _dots[i].gameObject.SetActive(show);
+                if (!show) continue;
+
+                bool last = i == count - 1;
+                _dots[i].transform.position = _previewPoints[i];
+                _dots[i].transform.localScale = Vector3.one * (last ? 2f : 1f);
+                _dots[i].color = last ? new Color(1f, 0.35f, 0.3f) : new Color(1f, 1f, 1f, 1f - 0.6f * i / count);
+            }
+        }
+
         private bool IsControlled =>
-            TeamManager.Instance != null ? TeamManager.Instance.Active == _movement : _movement.AcceptInput;
+            TeamManager.Instance != null
+                ? TeamManager.Instance.Active == _movement && TeamManager.Instance.IsLocallyControlled(_movement)
+                : _movement.AcceptInput;
 
         private bool CanAttack =>
             IsControlled && (_health == null || !_health.IsDead) && !_movement.IsKnockedBack &&
@@ -69,12 +124,14 @@ namespace Noryangjin.Weapon
             {
                 IsCharging = false;
                 Power = 0f;
+                UpdatePreview(false);
                 return;
             }
 
             UpdateAim();
             UpdateWeaponSelect();
             UpdateFire();
+            UpdatePreview(true);
         }
 
         private void UpdateAim()
@@ -114,7 +171,20 @@ namespace Noryangjin.Weapon
         public void Select(int index)
         {
             if (index < 0 || index >= _weapons.Length || _weapons[index] == null) return;
+            bool changed = _current != index;
             _current = index;
+            if (changed && Noryangjin.Network.NetSession.IsClientOnly && IsControlled && Noryangjin.Network.MatchNet.Instance != null)
+                Noryangjin.Network.MatchNet.Instance.RequestSelect(index);
+        }
+
+        public void FireFromNetwork(int index, Vector2 aim, float power)
+        {
+            if (TurnManager.Instance != null && !TurnManager.Instance.CanAttack) return;
+            if (_health != null && _health.IsDead) return;
+            Select(index);
+            if (aim.sqrMagnitude > 0.0001f) AimDir = aim.normalized;
+            _movement.SetFacing(AimDir.x >= 0f ? 1 : -1);
+            Fire(power);
         }
 
         private void UpdateFire()
@@ -142,6 +212,12 @@ namespace Noryangjin.Weapon
             WeaponData w = Current;
             IsCharging = false;
             Power = 0f;
+            if (Noryangjin.Network.NetSession.IsClientOnly)
+            {
+                if (Noryangjin.Network.MatchNet.Instance != null)
+                    Noryangjin.Network.MatchNet.Instance.RequestFire(_current, AimDir, power);
+                return;
+            }
             w.Fire(this, AimDir, power);
             AnyFired?.Invoke(this, w);
             if (TurnManager.Instance != null) TurnManager.Instance.NotifyAttacked();

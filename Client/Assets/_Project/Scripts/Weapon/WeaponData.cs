@@ -12,5 +12,9 @@ namespace Noryangjin.Weapon
         public float ChargeTime = 1.2f;
 
         public abstract void Fire(WeaponUser user, Vector2 aimDir, float power);
+
+        public virtual bool HasPreview => false;
+
+        public virtual int Predict(WeaponUser user, Vector2 aimDir, float power, Vector2[] points) => 0;
     }
 }

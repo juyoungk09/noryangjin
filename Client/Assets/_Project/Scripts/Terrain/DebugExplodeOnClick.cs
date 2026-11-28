@@ -18,7 +18,7 @@ namespace Noryangjin.Terrain
         {
             Mouse mouse = Mouse.current;
             if (mouse == null || !mouse.rightButton.wasPressedThisFrame) return;
-            if (TerrainManager.Instance == null) return;
+            if (TerrainManager.Instance == null || !Noryangjin.Network.NetSession.IsAuthority) return;
 
             if (_cam == null) _cam = Camera.main;
             Vector2 world = _cam.ScreenToWorldPoint(mouse.position.ReadValue());

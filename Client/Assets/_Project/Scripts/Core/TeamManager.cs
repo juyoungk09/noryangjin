@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Noryangjin.Character;
+using Noryangjin.Network;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -29,10 +31,13 @@ namespace Noryangjin.Core
         [Header("테스트용 키")]
         [SerializeField] private bool _enableTestKeys = true;
 
+        private static readonly List<(int team, int member, CharacterMovement movement)> _pendingRemote = new();
+
         private readonly List<List<CharacterMovement>> _members = new();
-        private int[] _memberIndex;
+        private int[] _memberIndex = Array.Empty<int>();
         private int _team;
         private Transform _marker;
+        private bool _started;
 
         public CharacterMovement Active { get; private set; }
         public int ActiveTeam => _team;
@@ -42,7 +47,13 @@ namespace Noryangjin.Core
 
         public event Action<CharacterMovement> ActiveChanged;
 
-        private void Awake() => Instance = this;
+        private void Awake()
+        {
+            Instance = this;
+            EnsureLists();
+            foreach (var p in _pendingRemote) Register(p.team, p.member, p.movement);
+            _pendingRemote.Clear();
+        }
 
         private void OnDestroy()
         {
@@ -51,13 +62,31 @@ namespace Noryangjin.Core
 
         private void Start()
         {
-            SpawnTeams();
             CreateMarker();
+            if (!NetSession.IsNetworked) StartMatch();
+        }
+
+        public void StartMatch()
+        {
+            if (_started) return;
+            _started = true;
+            SpawnTeams();
             if (_members.Count > 0 && _members[0].Count > 0) SetActive(0, 0);
+        }
+
+        private void EnsureLists()
+        {
+            if (_members.Count == _teams.Count) return;
+            _members.Clear();
+            for (int t = 0; t < _teams.Count; t++) _members.Add(new List<CharacterMovement>());
+            _memberIndex = new int[_teams.Count];
         }
 
         private void SpawnTeams()
         {
+            EnsureLists();
+            bool networked = NetSession.IsServer;
+
             int total = 0;
             foreach (TeamConfig t in _teams) if (t.Prefab != null) total += t.Count;
 
@@ -67,8 +96,8 @@ namespace Noryangjin.Core
             for (int teamIndex = 0; teamIndex < _teams.Count; teamIndex++)
             {
                 TeamConfig t = _teams[teamIndex];
-                var list = new List<CharacterMovement>();
-                _members.Add(list);
+                List<CharacterMovement> list = _members[teamIndex];
+                list.Clear();
                 if (t.Prefab == null) continue;
 
                 for (int i = 0; i < t.Count; i++)
@@ -82,23 +111,71 @@ namespace Noryangjin.Core
                     var health = go.GetComponent<CharacterHealth>();
                     if (health != null) health.Team = teamIndex;
                     list.Add(move);
+
+                    if (networked)
+                    {
+                        move.UseRemoteInput = teamIndex != NetSession.LocalTeam;
+                        var netChar = go.GetComponent<NetCharacter>();
+                        if (netChar != null) netChar.SetIdentity(teamIndex, i);
+                        var no = go.GetComponent<NetworkObject>();
+                        if (no != null) no.Spawn(true);
+                    }
                 }
             }
-            _memberIndex = new int[_members.Count];
+        }
+
+        public static void RegisterRemote(int team, int member, CharacterMovement movement)
+        {
+            if (Instance != null) Instance.Register(team, member, movement);
+            else _pendingRemote.Add((team, member, movement));
+        }
+
+        private void Register(int team, int member, CharacterMovement movement)
+        {
+            EnsureLists();
+            if (team < 0 || team >= _members.Count || movement == null) return;
+            List<CharacterMovement> list = _members[team];
+            while (list.Count <= member) list.Add(null);
+            list[member] = movement;
+            movement.name = $"{TeamName(team)} {member + 1}";
+            var health = movement.GetComponent<CharacterHealth>();
+            if (health != null) health.Team = team;
+        }
+
+        public void SetActiveRemote(CharacterMovement movement)
+        {
+            if (movement == null || movement == Active) return;
+            Active = movement;
+            var health = movement.GetComponent<CharacterHealth>();
+            _team = health != null ? health.Team : _team;
+            if (_cameraFollow != null) _cameraFollow.Target = Active.transform;
+            ActiveChanged?.Invoke(Active);
+        }
+
+        public bool IsLocallyControlled(CharacterMovement movement)
+        {
+            if (movement == null) return false;
+            if (!NetSession.IsNetworked) return true;
+            var health = movement.GetComponent<CharacterHealth>();
+            return health != null && health.Team == NetSession.LocalTeam;
         }
 
         private void Update()
         {
             if (!_enableTestKeys) return;
             Keyboard kb = Keyboard.current;
-            if (kb == null) return;
+            if (kb == null || Active == null || !IsLocallyControlled(Active)) return;
 
-            if (kb.tabKey.wasPressedThisFrame && (TurnManager.Instance == null || TurnManager.Instance.CanSwitchCharacter))
-                NextCharacter();
+            if (kb.tabKey.wasPressedThisFrame)
+            {
+                if (NetSession.IsClientOnly) { if (MatchNet.Instance != null) MatchNet.Instance.RequestNextCharacter(); }
+                else if (TurnManager.Instance == null || TurnManager.Instance.CanSwitchCharacter) NextCharacter();
+            }
 
             if (kb.f2Key.wasPressedThisFrame)
             {
-                if (TurnManager.Instance != null) TurnManager.Instance.EndTurnNow();
+                if (NetSession.IsClientOnly) { if (MatchNet.Instance != null) MatchNet.Instance.RequestEndTurn(); }
+                else if (TurnManager.Instance != null) TurnManager.Instance.EndTurnNow();
                 else NextTeam();
             }
         }
@@ -185,5 +262,8 @@ namespace Noryangjin.Core
             sr.sortingOrder = 50;
             _marker = go.transform;
         }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _pendingRemote.Clear();
     }
 }

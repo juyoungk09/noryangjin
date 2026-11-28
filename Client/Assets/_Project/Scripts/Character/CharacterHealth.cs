@@ -37,14 +37,51 @@ namespace Noryangjin.Character
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
+        public bool IsMirror { get; set; }
+
         private void Update()
         {
+            if (IsMirror) return;
             if (!IsDead && transform.position.y < _deathY) Die(fell: true);
+        }
+
+        public void ApplyRemote(int hp, bool dead)
+        {
+            if (hp < Hp)
+            {
+                int damage = Hp - hp;
+                Hp = hp;
+                AnyDamaged?.Invoke(this, damage);
+                if (!dead && _animator != null) _animator.PlayHurt();
+            }
+            else
+            {
+                Hp = hp;
+            }
+
+            if (dead && !IsDead)
+            {
+                IsDead = true;
+                Movement.AcceptInput = false;
+                if (_animator != null) _animator.SetDead(true);
+                AnyDied?.Invoke(this, false);
+            }
+        }
+
+        public void ApplyFell()
+        {
+            if (!IsDead)
+            {
+                IsDead = true;
+                Hp = 0;
+                AnyDied?.Invoke(this, true);
+            }
+            gameObject.SetActive(false);
         }
 
         public void TakeDamage(int amount)
         {
-            if (IsDead || amount <= 0) return;
+            if (IsMirror || IsDead || amount <= 0) return;
             Hp = Mathf.Max(0, Hp - amount);
             AnyDamaged?.Invoke(this, amount);
             if (Hp == 0) Die(fell: false);

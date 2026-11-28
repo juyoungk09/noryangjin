@@ -108,6 +108,7 @@ namespace Noryangjin.EditorTools
                 var user = root.GetComponent<WeaponUser>();
                 if (user == null) user = root.AddComponent<WeaponUser>();
                 user.SetWeapons(weapons, crosshair);
+                NetworkSetup.AddNetworkComponents(root);
 
                 var so = new SerializedObject(root.GetComponent<CharacterMovement>());
                 SerializedProperty debug = so.FindProperty("_showDebug");

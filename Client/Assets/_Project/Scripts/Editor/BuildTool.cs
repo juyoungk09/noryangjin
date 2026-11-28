@@ -9,6 +9,8 @@ namespace Noryangjin.EditorTools
     public static class BuildTool
     {
         private const string ScenePath = "Assets/_Project/Scenes/Game.unity";
+        private const string MenuScenePath = "Assets/_Project/Scenes/Menu.unity";
+        private const string LobbyScenePath = "Assets/_Project/Scenes/Lobby.unity";
         private const string OutputFolder = "Builds/Windows";
         private const string ExeName = "NoryangjinSpring.exe";
 
@@ -16,7 +18,25 @@ namespace Noryangjin.EditorTools
 @"노량진의 봄 - 실행 방법
 
 1. NoryangjinSpring.exe 실행 (NoryangjinSpring_Data 폴더와 같은 위치에 있어야 함)
-2. 군인 팀(연두색 체력)과 시민 팀(하늘색 체력)이 번갈아 플레이 (한 PC에서 2인)
+2. 시작 화면에서 모드 선택
+
+[LAN 2인 (PC 2대, 같은 와이파이/공유기)]
+- 방장: '방 만들기' → 화면에 뜬 내 IP를 참가자한테 알려주기 → 상대 들어오면 '게임 시작'
+- 참가자: '참가하기' → 방장 IP 입력 → '접속'
+- 방장 = 군인 팀(연두색 체력), 참가자 = 시민 팀(하늘색 체력)
+- Windows 방화벽 창이 뜨면 '허용' (UDP 7777 포트 사용)
+- PC 1대로 테스트: exe를 두 번 실행해서 하나는 방 만들기, 하나는 127.0.0.1로 참가
+- 학교 와이파이에서 접속 안 되면 휴대폰 핫스팟에 두 PC 연결
+
+[한 PC에서 2명 (오프라인)]
+- '한 PC에서 2명' → 두 팀이 번갈아 한 PC로 플레이
+
+[지도 (로비)]
+- 접속하면(오프라인은 바로) 지도 화면으로 이동
+- 초록 점 = 도전 가능한 지역. 클릭하면 그 지역에서 대전 (LAN에서는 방장이 고름)
+- 군인이 이긴 지역은 빨강, 시민이 이긴 지역은 파랑으로 바뀜
+- 수원, 대전, 광주, 부산 4곳이 다 끝나야 노량진이 열림
+- 노량진에서 이긴 팀이 최종 승리
 
 [조작]
 A / D        이동
@@ -27,7 +47,8 @@ Space        점프
 Tab          같은 팀 다음 캐릭터 (공격 전)
 F2           턴 넘기기
 우클릭       그 자리 폭발 (테스트용)
-R            게임 종료 후 다시 하기
+Enter        게임 끝나고 지도로 (LAN에서는 방장, 6초 뒤 자동)
+Esc          메뉴로 돌아가기
 Alt + F4     종료
 
 [무기]
@@ -60,11 +81,15 @@ HP 0 또는 맵 아래로 떨어지면 사망
             PlayerSettings.defaultScreenWidth = 1440;
             PlayerSettings.defaultScreenHeight = 810;
             PlayerSettings.resizableWindow = true;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.forceSingleInstance = false;
 
             string exePath = Path.Combine(OutputFolder, ExeName);
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = File.Exists(MenuScenePath) && File.Exists(LobbyScenePath)
+                    ? new[] { MenuScenePath, LobbyScenePath, ScenePath }
+                    : new[] { ScenePath },
                 locationPathName = exePath,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,

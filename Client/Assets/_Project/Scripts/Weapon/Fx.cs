@@ -2,8 +2,16 @@ using UnityEngine;
 
 namespace Noryangjin.Weapon
 {
+    public interface IFxReplicator
+    {
+        void Line(Vector2 from, Vector2 to, Color color, float thickness, float duration);
+        void Burst(Vector2 pos, int count, float speed, Color a, Color b);
+    }
+
     public static class Fx
     {
+        public static IFxReplicator Replicator { get; set; }
+
         private static Sprite _pixel;
 
         private static Sprite Pixel
@@ -17,6 +25,12 @@ namespace Noryangjin.Weapon
         }
 
         public static void Line(Vector2 from, Vector2 to, Color color, float thickness = 0.15f, float duration = 0.08f)
+        {
+            LineLocal(from, to, color, thickness, duration);
+            Replicator?.Line(from, to, color, thickness, duration);
+        }
+
+        public static void LineLocal(Vector2 from, Vector2 to, Color color, float thickness, float duration)
         {
             Vector2 d = to - from;
             var go = new GameObject("FxLine");
@@ -46,6 +60,12 @@ namespace Noryangjin.Weapon
 
         public static void Burst(Vector2 pos, int count, float speed, Color a, Color b)
         {
+            BurstLocal(pos, count, speed, a, b);
+            Replicator?.Burst(pos, count, speed, a, b);
+        }
+
+        public static void BurstLocal(Vector2 pos, int count, float speed, Color a, Color b)
+        {
             for (int i = 0; i < count; i++)
             {
                 var go = new GameObject("FxSpark");
@@ -69,5 +89,8 @@ namespace Noryangjin.Weapon
             float c = Mathf.Cos(r), s = Mathf.Sin(r);
             return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
         }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Replicator = null;
     }
 }

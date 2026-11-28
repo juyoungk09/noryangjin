@@ -20,8 +20,12 @@ namespace Noryangjin.Core
         [Tooltip("다 멈출 때까지 기다리는 시간 최소/최대 (초)")]
         [SerializeField] private float _minSettleTime = 0.6f;
         [SerializeField] private float _maxSettleTime = 6f;
+        [Tooltip("바람 최대 세기 (턴마다 -이거 ~ +이거 사이 랜덤, 0이면 바람 없음)")]
+        [SerializeField] private float _maxWind = 6f;
 
         public Phase CurrentPhase { get; private set; } = Phase.Waiting;
+        public float Wind { get; private set; }
+        public float MaxWind => _maxWind;
         public float TimeLeft { get; private set; }
         public float TurnTime => _turnTime;
         public int TurnNumber { get; private set; }
@@ -35,6 +39,13 @@ namespace Noryangjin.Core
         public event Action<int> GameEnded;
 
         private float _settleTimer;
+        private float _gameOverTimer;
+        private bool _returning;
+
+        [Tooltip("게임 끝나고 이 시간 지나면 자동으로 지도로 감 (초)")]
+        [SerializeField] private float _autoReturnTime = 6f;
+
+        public float ReturnCountdown => Mathf.Max(0f, _autoReturnTime - _gameOverTimer);
 
         private void Awake() => Instance = this;
 
@@ -43,8 +54,18 @@ namespace Noryangjin.Core
             if (Instance == this) Instance = null;
         }
 
+        public void ApplyRemoteState(int phase, float timeLeft, float wind, int turnNumber, int winner)
+        {
+            CurrentPhase = (Phase)phase;
+            TimeLeft = timeLeft;
+            Wind = wind;
+            TurnNumber = turnNumber;
+            WinnerTeam = winner;
+        }
+
         private void Update()
         {
+            if (!Noryangjin.Network.NetSession.IsAuthority) return;
             TeamManager teams = TeamManager.Instance;
             if (teams == null) return;
 
@@ -67,15 +88,38 @@ namespace Noryangjin.Core
                     break;
 
                 case Phase.GameOver:
+                    _gameOverTimer += Time.deltaTime;
                     Keyboard kb = Keyboard.current;
-                    if (kb != null && kb.rKey.wasPressedThisFrame) Restart();
+                    bool enter = kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame);
+                    if (!_returning && (enter || _gameOverTimer >= _autoReturnTime))
+                    {
+                        _returning = true;
+                        ReturnToLobby();
+                    }
                     break;
             }
+        }
+
+        public void ReturnToLobby()
+        {
+            if (Noryangjin.Network.NetSession.IsNetworked)
+            {
+                if (Noryangjin.Network.NetSession.IsServer)
+                    Unity.Netcode.NetworkManager.Singleton.SceneManager.LoadScene(Noryangjin.Network.NetSession.LobbyScene, LoadSceneMode.Single);
+                return;
+            }
+            SceneManager.LoadScene(Noryangjin.Network.NetSession.LobbyScene);
         }
 
         public void Restart()
         {
             Scene scene = SceneManager.GetActiveScene();
+            if (Noryangjin.Network.NetSession.IsNetworked)
+            {
+                if (Noryangjin.Network.NetSession.IsServer)
+                    Unity.Netcode.NetworkManager.Singleton.SceneManager.LoadScene(scene.name, LoadSceneMode.Single);
+                return;
+            }
             if (scene.buildIndex >= 0)
             {
                 SceneManager.LoadScene(scene.buildIndex);
@@ -94,6 +138,7 @@ namespace Noryangjin.Core
             TurnNumber++;
             CurrentPhase = Phase.Action;
             TimeLeft = _turnTime;
+            Wind = Mathf.Round(UnityEngine.Random.Range(-_maxWind, _maxWind) * 2f) / 2f;
             ApplyControl();
             TurnStarted?.Invoke();
         }
@@ -126,6 +171,8 @@ namespace Noryangjin.Core
             {
                 CurrentPhase = Phase.GameOver;
                 WinnerTeam = alive == 1 ? lastAlive : -1;
+                _gameOverTimer = 0f;
+                if (WinnerTeam >= 0 && Campaign.SelectedRegion >= 0) Campaign.SetWinner(Campaign.SelectedRegion, WinnerTeam);
                 ApplyControl();
                 Debug.Log($"[TurnManager] 게임 종료 — {(WinnerTeam >= 0 ? teams.TeamName(WinnerTeam) + " 승리" : "무승부")}");
                 GameEnded?.Invoke(WinnerTeam);

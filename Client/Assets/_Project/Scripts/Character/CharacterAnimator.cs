@@ -15,17 +15,32 @@ namespace Noryangjin.Character
         private Animator _animator;
         private CharacterMovement _movement;
         private Rigidbody2D _rb;
+        private float _lastX;
+        private float _remoteSpeed;
 
         private void Awake()
         {
             _animator = GetComponent<Animator>();
             _movement = GetComponent<CharacterMovement>();
             _rb = GetComponent<Rigidbody2D>();
+            _lastX = transform.position.x;
         }
 
         private void Update()
         {
-            bool moving = _movement.IsGrounded && Mathf.Abs(_rb.linearVelocity.x) > _walkThreshold;
+            bool moving;
+            if (_movement.SimulationEnabled)
+            {
+                moving = _movement.IsGrounded && Mathf.Abs(_rb.linearVelocity.x) > _walkThreshold;
+            }
+            else
+            {
+                float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+                float speed = Mathf.Abs(transform.position.x - _lastX) / dt;
+                _remoteSpeed = Mathf.Lerp(_remoteSpeed, speed, 0.3f);
+                moving = _remoteSpeed > Mathf.Max(_walkThreshold, 0.5f);
+            }
+            _lastX = transform.position.x;
             _animator.SetBool(IsMovingId, moving);
         }
 

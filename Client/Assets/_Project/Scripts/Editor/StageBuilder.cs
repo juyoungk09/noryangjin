@@ -13,16 +13,10 @@ namespace Noryangjin.EditorTools
 {
     public static class StageBuilder
     {
-        public const int MapWidth = 180;
+        public const int MapWidth = StageGenerator.MapWidth;
         public const int RefWidth = 480;
         public const int RefHeight = 270;
-        private const int MinGround = 10;
-        private const int MaxGround = 22;
-        private const float CenterHill = 8f;
-        private const float SideHill = 3f;
-        private const float NoiseAmplitude = 3.5f;
-        private const float Roughness = 0.55f;
-        private const int SpawnFlatHalf = 4;
+        private const int MinGround = StageGenerator.MinGround;
 
         private const string FarFolder = "Assets/_Project/Art/Sprites/Backgrounds/Far";
         private const string PrefabFolder = "Assets/_Project/Prefabs/Characters";
@@ -59,19 +53,14 @@ namespace Noryangjin.EditorTools
 
             float viewW = RefWidth / (float)Ppu;
             float viewH = RefHeight / (float)Ppu;
-            int[] spawnCols = { Mathf.RoundToInt(MapWidth * 0.12f), Mathf.RoundToInt(MapWidth * 0.88f) };
-            int[] heights = GenerateHeights(MapWidth, StableSeed(city), spawnCols);
+            int[] heights = StageGenerator.Generate(city);
 
             Undo.IncrementCurrentGroup();
             int undoGroup = Undo.GetCurrentGroup();
 
             Tilemap tilemap = FindOrCreateTerrain();
             Undo.RegisterCompleteObjectUndo(tilemap, "Stage");
-            tilemap.ClearAllTiles();
-            for (int x = 0; x < heights.Length; x++)
-                for (int y = 0; y < heights[x]; y++)
-                    tilemap.SetTile(new Vector3Int(x, y, 0), y == heights[x] - 1 ? top : fill);
-            tilemap.CompressBounds();
+            StageGenerator.Paint(tilemap, heights, top, fill);
 
             var tmSo = new SerializedObject(tilemap.GetComponent<TerrainManager>());
             tmSo.FindProperty("_topTile").objectReferenceValue = top;
@@ -90,56 +79,6 @@ namespace Noryangjin.EditorTools
             Undo.CollapseUndoOperations(undoGroup);
             EditorSceneManager.MarkSceneDirty(tilemap.gameObject.scene);
             Debug.Log($"[StageBuilder] '{city}' 스테이지: {MapWidth}×{Mathf.CeilToInt(viewH)}칸, 땅 높이 {heights.Min()}~{heights.Max()}칸");
-        }
-
-        private static int[] GenerateHeights(int width, int seed, int[] spawnCols)
-        {
-            var rng = new System.Random(seed);
-            int n = 1;
-            while (n < width - 1) n <<= 1;
-
-            var noise = new float[n + 1];
-            Displace(noise, 0, n, NoiseAmplitude, rng);
-
-            var result = new int[width];
-            for (int x = 0; x < width; x++)
-            {
-                float t = x / (float)(width - 1);
-                float center = CenterHill * Gauss(t, 0.5f, 0.13f);
-                float sides = SideHill * (Gauss(t, 0.3f, 0.07f) + Gauss(t, 0.7f, 0.07f));
-                float h = MinGround + 1f + center + sides + noise[x];
-                result[x] = Mathf.Clamp(Mathf.RoundToInt(h), MinGround, MaxGround);
-            }
-
-            foreach (int c in spawnCols)
-            {
-                int from = Mathf.Max(0, c - SpawnFlatHalf), to = Mathf.Min(width - 1, c + SpawnFlatHalf);
-                int flat = Mathf.RoundToInt((float)result.Skip(from).Take(to - from + 1).Average());
-                for (int x = from; x <= to; x++) result[x] = flat;
-            }
-            return result;
-        }
-
-        private static void Displace(float[] h, int left, int right, float amplitude, System.Random rng)
-        {
-            if (right - left < 2) return;
-            int mid = (left + right) / 2;
-            h[mid] = (h[left] + h[right]) * 0.5f + (float)(rng.NextDouble() * 2 - 1) * amplitude;
-            Displace(h, left, mid, amplitude * Roughness, rng);
-            Displace(h, mid, right, amplitude * Roughness, rng);
-        }
-
-        private static float Gauss(float t, float center, float width)
-        {
-            float d = (t - center) / width;
-            return Mathf.Exp(-d * d);
-        }
-
-        private static int StableSeed(string s)
-        {
-            int hash = 17;
-            foreach (char ch in s) hash = hash * 31 + ch;
-            return hash;
         }
 
         private static T GetOrAdd<T>(GameObject go) where T : Component

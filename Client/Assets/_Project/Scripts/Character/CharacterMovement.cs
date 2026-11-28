@@ -47,6 +47,23 @@ namespace Noryangjin.Character
         private float _moveInput;
         private bool _jumpRequested;
         private float _knockbackTimer;
+        private float _remoteMove;
+
+        public bool SimulationEnabled { get; set; } = true;
+        public bool UseRemoteInput { get; set; }
+
+        public void SetRemoteMove(float move) => _remoteMove = Mathf.Clamp(move, -1f, 1f);
+
+        public void RemoteJump()
+        {
+            if (_acceptInput) _jumpRequested = true;
+        }
+
+        public void ClearRemoteInput()
+        {
+            _remoteMove = 0f;
+            if (UseRemoteInput) _moveInput = 0f;
+        }
 
         public bool IsGrounded { get; private set; }
         public int Facing { get; private set; } = 1;
@@ -109,7 +126,7 @@ namespace Noryangjin.Character
 
         private void Start()
         {
-            if (_inputChecked) return;
+            if (_inputChecked || Noryangjin.Network.NetSession.IsNetworked) return;
             _inputChecked = true;
             var all = FindObjectsByType<CharacterMovement>(FindObjectsSortMode.None);
             int controllable = 0;
@@ -146,12 +163,18 @@ namespace Noryangjin.Character
         private void Update()
         {
             if (!_acceptInput) return;
+            if (UseRemoteInput)
+            {
+                _moveInput = _remoteMove;
+                return;
+            }
             _moveInput = _moveAction.ReadValue<Vector2>().x;
             if (_jumpAction.WasPressedThisFrame()) _jumpRequested = true;
         }
 
         private void FixedUpdate()
         {
+            if (!SimulationEnabled) return;
             IsGrounded = _rb.IsTouching(_groundFilter);
 
             if (IsKnockedBack)

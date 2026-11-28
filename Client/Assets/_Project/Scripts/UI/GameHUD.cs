@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using Noryangjin.Character;
 using Noryangjin.Core;
+using Noryangjin.Network;
 using Noryangjin.Weapon;
 using UnityEngine;
 
@@ -64,6 +65,12 @@ namespace Noryangjin.UI
             _smallStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(u * 0.8f), alignment = TextAnchor.LowerLeft };
         }
 
+        private void Update()
+        {
+            UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) NetSession.ReturnToMenu(null);
+        }
+
         private void OnGUI()
         {
             Camera cam = Camera.main;
@@ -117,14 +124,27 @@ namespace Noryangjin.UI
                 string title = turn.WinnerTeam >= 0 ? $"{teams.TeamName(turn.WinnerTeam)} 팀 승리!" : "무승부";
                 Color c = turn.WinnerTeam >= 0 ? TeamColor(turn.WinnerTeam) : Color.white;
                 Shadowed(new Rect(0, Screen.height * 0.35f, w, 80f), title, _bigStyle, c);
-                Shadowed(new Rect(0, Screen.height * 0.35f + 80f, w, 40f), "R 키: 다시 하기", _midStyle, Color.white);
+                int left = Mathf.CeilToInt(turn.ReturnCountdown);
+                string region = Campaign.SelectedRegion >= 0 ? $"{Campaign.Regions[Campaign.SelectedRegion].Name} " : "";
+                string sub = NetSession.IsClientOnly
+                    ? $"{region}결과 저장! 곧 지도로 이동"
+                    : $"{region}결과 저장! Enter: 지도로 ({left}초 뒤 자동)";
+                Shadowed(new Rect(0, Screen.height * 0.35f + 80f, w, 40f), sub, _midStyle, Color.white);
                 return;
             }
 
-            if (turn.CurrentPhase == TurnManager.Phase.Waiting) return;
+            if (turn.CurrentPhase == TurnManager.Phase.Waiting)
+            {
+                if (NetSession.IsNetworked)
+                    Shadowed(new Rect(0, Screen.height * 0.4f, w, 50f), "상대 기다리는 중...", _bigStyle, Color.white);
+                return;
+            }
 
             int team = teams.ActiveTeam;
-            Shadowed(new Rect(0, 8f, w, 40f), $"{teams.TeamName(team)} 팀 차례", _midStyle, TeamColor(team));
+            string turnText = $"{teams.TeamName(team)} 팀 차례";
+            if (NetSession.IsNetworked)
+                turnText += team == NetSession.LocalTeam ? "  (내 차례!)" : "  (상대 차례)";
+            Shadowed(new Rect(0, 8f, w, 40f), turnText, _midStyle, TeamColor(team));
 
             string timer;
             Color timerColor = Color.white;
@@ -145,6 +165,15 @@ namespace Noryangjin.UI
                     break;
             }
             Shadowed(new Rect(0, 44f, w, 60f), timer, _bigStyle, timerColor);
+
+            if (turn.MaxWind > 0f)
+            {
+                float wind = turn.Wind;
+                int arrows = Mathf.CeilToInt(Mathf.Abs(wind) / turn.MaxWind * 3f);
+                string arrowText = wind > 0f ? new string('▶', arrows) : new string('◀', arrows);
+                string windText = wind > 0f ? $"바람 {wind:0.0} {arrowText}" : wind < 0f ? $"{arrowText} {-wind:0.0} 바람" : "바람 없음";
+                Shadowed(new Rect(0, 104f, w, 36f), windText, _midStyle, new Color(0.75f, 0.9f, 1f));
+            }
         }
 
         private void DrawWeaponBar()
@@ -183,7 +212,7 @@ namespace Noryangjin.UI
 
         private void DrawHelp()
         {
-            const string help = "A/D 이동 · Space 점프 · 마우스 조준 · 좌클릭 공격 (수류탄: 누르고 있다 놓기) · 1/2 무기 · Tab 캐릭터 변경 · F2 턴 넘기기";
+            const string help = "A/D 이동 · Space 점프 · 마우스 조준 · 좌클릭 공격 (수류탄: 누르고 있다 놓기) · 1/2 무기 · Tab 캐릭터 변경 · F2 턴 넘기기 · Esc 메뉴";
             Shadowed(new Rect(10f, Screen.height - 28f, Screen.width - 20f, 24f), help, _smallStyle, new Color(1f, 1f, 1f, 0.8f));
         }
 
