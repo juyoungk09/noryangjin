@@ -21,8 +21,8 @@ namespace Noryangjin.Weapon
         public float Fuse = 3f;
 
         [Header("터질 때")]
-        public float TerrainRadius = 2.5f;
-        public float DamageRadius = 4f;
+        public float TerrainRadius = 3.2f;
+        public float DamageRadius = 5.5f;
         public int MaxDamage = 45;
         public float Knockback = 14f;
 

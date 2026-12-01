@@ -46,6 +46,7 @@ namespace Noryangjin.Terrain
         public Tilemap Tilemap => _tilemap;
         public TileBase TopTile => _topTile;
         public TileBase FillTile => _fillTile;
+        public TileBase AnchorTile => _indestructibleTiles != null && _indestructibleTiles.Length > 0 ? _indestructibleTiles[0] : null;
 
         private void Awake()
         {
@@ -191,6 +192,53 @@ namespace Noryangjin.Terrain
                 Rigidbody2D rb = _nearby[i].attachedRigidbody;
                 if (rb != null && rb.bodyType == RigidbodyType2D.Dynamic) rb.WakeUp();
             }
+        }
+
+        public event Action<Vector2, Vector2, float, int> Dug;
+
+        public int DigLine(Vector2 from, Vector2 to, float radius)
+        {
+            Vector3Int a = _tilemap.WorldToCell(from);
+            Vector3Int b = _tilemap.WorldToCell(to);
+            int r = Mathf.CeilToInt(radius);
+            float r2 = radius * radius;
+
+            _cells.Clear();
+            for (int y = Mathf.Min(a.y, b.y) - r; y <= Mathf.Max(a.y, b.y) + r; y++)
+            for (int x = Mathf.Min(a.x, b.x) - r; x <= Mathf.Max(a.x, b.x) + r; x++)
+            {
+                var cell = new Vector3Int(x, y, 0);
+                Vector2 c = _tilemap.GetCellCenterWorld(cell);
+                if (DistanceSqToSegment(c, from, to) > r2) continue;
+
+                TileBase tile = _tilemap.GetTile(cell);
+                if (tile == null || _indestructible.Contains(tile)) continue;
+                _cells.Add(cell);
+            }
+
+            if (_cells.Count > 0)
+            {
+                _tilemap.SetTiles(_cells.ToArray(), new TileBase[_cells.Count]);
+                if (_dropFloatingChunks)
+                {
+                    int floating = RemoveFloatingChunks();
+                    if (floating > 0)
+                        Debug.Log($"[TerrainManager] BFS: 바닥과 연결된 블록 {LastVisitedCount}개 방문, 떠 있는 블록 {floating}개 무너짐");
+                }
+                RefreshExposedTops();
+                WakeBodiesNear((from + to) * 0.5f, Vector2.Distance(from, to) * 0.5f + radius + 3f);
+            }
+
+            Dug?.Invoke(from, to, radius, _cells.Count);
+            return _cells.Count;
+        }
+
+        private static float DistanceSqToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float len2 = ab.sqrMagnitude;
+            float t = len2 < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2);
+            return (p - (a + ab * t)).sqrMagnitude;
         }
     }
 }

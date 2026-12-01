@@ -14,10 +14,16 @@ namespace Noryangjin.Core
         [Header("맵 경계 (안 써도 됨)")]
         [SerializeField] private bool _clampToBounds;
         [Tooltip("카메라가 못 벗어나는 범위 (x, y는 왼쪽 아래, w, h는 크기)")]
-        [SerializeField] private Rect _bounds = new(0f, -10f, 120f, 50f);
+        [SerializeField] private Rect _bounds = new(0f, -10f, 100f, 50f);
 
         private Camera _cam;
         private Vector3 _velocity;
+
+        public Rect Bounds
+        {
+            get => _bounds;
+            set => _bounds = value;
+        }
 
         public Transform Target
         {

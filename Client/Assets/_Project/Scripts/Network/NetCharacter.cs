@@ -13,6 +13,8 @@ namespace Noryangjin.Network
         private readonly NetworkVariable<int> _hp = new(100);
         private readonly NetworkVariable<bool> _dead = new(false);
         private readonly NetworkVariable<bool> _flipX = new(false);
+        private readonly NetworkVariable<int> _gadget = new(0);
+        private readonly NetworkVariable<Vector2> _ropeAnchor = new(Vector2.zero);
 
         private CharacterMovement _movement;
         private CharacterHealth _health;
@@ -74,10 +76,17 @@ namespace Noryangjin.Network
 
         private void Update()
         {
-            if (!IsSpawned || !IsServer) return;
+            if (!IsSpawned) return;
+            if (!IsServer)
+            {
+                _movement.SetMirrorGadget(_gadget.Value, _ropeAnchor.Value);
+                return;
+            }
             _hp.Value = _health.Hp;
             _dead.Value = _health.IsDead;
             if (_sprite != null) _flipX.Value = _sprite.flipX;
+            _gadget.Value = (int)_movement.Gadget;
+            if (_movement.Gadget == CharacterMovement.GadgetMode.Rope) _ropeAnchor.Value = _movement.RopeAnchor;
         }
     }
 }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using Noryangjin.Character;
 using Noryangjin.Core;
 using Noryangjin.Network;
@@ -30,23 +29,28 @@ namespace Noryangjin.UI
         }
 
         private readonly List<Popup> _popups = new();
-        private GUIStyle _hpStyle, _bigStyle, _midStyle, _smallStyle;
+        private GUIStyle _hpStyle, _bigStyle, _midStyle, _smallStyle, _keyStyle, _countStyle;
         private int _styleHeight;
 
         private void OnEnable()
         {
             CharacterHealth.AnyDamaged += OnDamaged;
             CharacterHealth.AnyDied += OnDied;
+            CharacterHealth.AnyHealed += OnHealed;
         }
 
         private void OnDisable()
         {
             CharacterHealth.AnyDamaged -= OnDamaged;
             CharacterHealth.AnyDied -= OnDied;
+            CharacterHealth.AnyHealed -= OnHealed;
         }
 
         private void OnDamaged(CharacterHealth h, int damage) =>
             _popups.Add(new Popup { World = h.Center + Vector2.up * 1.8f, Text = $"-{damage}", Color = new Color(1f, 0.35f, 0.3f), StartTime = Time.time });
+
+        private void OnHealed(CharacterHealth h, int amount) =>
+            _popups.Add(new Popup { World = h.Center + Vector2.up * 1.8f, Text = $"+{amount}", Color = new Color(0.45f, 1f, 0.45f), StartTime = Time.time });
 
         private void OnDied(CharacterHealth h, bool fell) =>
             _popups.Add(new Popup { World = h.Center + Vector2.up * 2.6f, Text = fell ? "추락!" : "사망", Color = new Color(0.85f, 0.85f, 0.85f), StartTime = Time.time });
@@ -63,6 +67,8 @@ namespace Noryangjin.UI
             _bigStyle = new GUIStyle(_hpStyle) { fontSize = u * 2 };
             _midStyle = new GUIStyle(_hpStyle) { fontSize = Mathf.RoundToInt(u * 1.3f), richText = true };
             _smallStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(u * 0.8f), alignment = TextAnchor.LowerLeft };
+            _keyStyle = new GUIStyle(_smallStyle) { fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft };
+            _countStyle = new GUIStyle(_keyStyle) { alignment = TextAnchor.LowerRight };
         }
 
         private void Update()
@@ -185,18 +191,58 @@ namespace Noryangjin.UI
             if (user == null || user.Weapons.Count == 0) return;
 
             bool canAttack = TurnManager.Instance == null || TurnManager.Instance.CanAttack;
-            var sb = new StringBuilder();
-            for (int i = 0; i < user.Weapons.Count; i++)
+            float alpha = canAttack ? 1f : 0.45f;
+            float slot = Mathf.Round(Screen.height * 0.075f);
+            float gap = slot * 0.18f;
+            int count = user.Weapons.Count;
+            float totalW = count * slot + (count - 1) * gap;
+            float x0 = (Screen.width - totalW) / 2f;
+            float y = Screen.height - slot - 62f;
+            var gold = new Color(1f, 0.84f, 0.25f, alpha);
+
+            for (int i = 0; i < count; i++)
             {
                 WeaponData wd = user.Weapons[i];
                 if (wd == null) continue;
-                if (i > 0) sb.Append("      ");
-                string label = $"[{i + 1}] {wd.DisplayName}";
-                sb.Append(i == user.CurrentIndex ? $"<color=#FFD640>▶ {label}</color>" : $"<color=#BBBBBB>{label}</color>");
+                bool selected = i == user.CurrentIndex;
+                var box = new Rect(x0 + i * (slot + gap), y, slot, slot);
+
+                GUI.color = selected ? gold : new Color(0.35f, 0.37f, 0.45f, alpha);
+                GUI.DrawTexture(box, Texture2D.whiteTexture);
+                float border = selected ? 3f : 2f;
+                GUI.color = new Color(0.1f, 0.11f, 0.17f, 0.9f * alpha);
+                GUI.DrawTexture(new Rect(box.x + border, box.y + border, box.width - border * 2f, box.height - border * 2f), Texture2D.whiteTexture);
+
+                GUI.color = new Color(1f, 1f, 1f, alpha);
+                if (wd.Icon != null) DrawSprite(wd.Icon, new Rect(box.x + slot * 0.2f, box.y + slot * 0.2f, slot * 0.6f, slot * 0.6f));
+                GUI.color = Color.white;
+
+                Shadowed(new Rect(box.x + 5f, box.y + 2f, slot, _keyStyle.fontSize + 6f), (i + 1).ToString(), _keyStyle, selected ? gold : new Color(0.8f, 0.8f, 0.8f, alpha));
+                int left = user.UsesLeft(i);
+                if (left >= 0)
+                {
+                    if (left == 0)
+                    {
+                        GUI.color = new Color(0f, 0f, 0f, 0.55f);
+                        GUI.DrawTexture(box, Texture2D.whiteTexture);
+                        GUI.color = Color.white;
+                    }
+                    Shadowed(new Rect(box.x, box.yMax - _keyStyle.fontSize - 8f, box.width - 5f, _keyStyle.fontSize + 6f), $"×{left}", _countStyle,
+                        left > 0 ? new Color(0.75f, 1f, 0.75f, alpha) : new Color(1f, 0.5f, 0.45f, alpha));
+                }
+
+                if (selected || wd.Icon == null)
+                    Shadowed(new Rect(box.center.x - 80f, box.yMax + 2f, 160f, 22f), wd.DisplayName, _hpStyle, selected ? gold : new Color(0.8f, 0.8f, 0.8f, alpha));
             }
 
-            float y = Screen.height - 70f;
-            Shadowed(new Rect(0, y, Screen.width, 40f), sb.ToString(), _midStyle, canAttack ? Color.white : new Color(1f, 1f, 1f, 0.4f));
+            string hint = active.Gadget switch
+            {
+                CharacterMovement.GadgetMode.Rope => "W/S 로프 줄이기·늘리기 · A/D 흔들기 · Q 또는 Space 끊기",
+                CharacterMovement.GadgetMode.Pogo => "A/D 방향 · 공중에서 Space = 다음엔 높이 뛰기 · Q 내리기",
+                _ => null,
+            };
+            if (hint != null)
+                Shadowed(new Rect(0, y - 58f, Screen.width, 26f), hint, _hpStyle, new Color(0.85f, 0.95f, 1f));
 
             if (user.IsCharging)
             {
@@ -212,8 +258,19 @@ namespace Noryangjin.UI
 
         private void DrawHelp()
         {
-            const string help = "A/D 이동 · Space 점프 · 마우스 조준 · 좌클릭 공격 (수류탄: 누르고 있다 놓기) · 1/2 무기 · Tab 캐릭터 변경 · F2 턴 넘기기 · Esc 메뉴";
+            const string help = "A/D 이동 · Space 점프 · 마우스 조준 · 좌클릭 공격 (수류탄: 누르고 있다 놓기) · 1~4 무기 · Q 로프/콩콩이 해제 · Tab 캐릭터 변경 · F2 턴 넘기기 · Esc 메뉴";
             Shadowed(new Rect(10f, Screen.height - 28f, Screen.width - 20f, 24f), help, _smallStyle, new Color(1f, 1f, 1f, 0.8f));
+        }
+
+        private static void DrawSprite(Sprite sprite, Rect area)
+        {
+            Rect tr = sprite.textureRect;
+            Texture2D tex = sprite.texture;
+            float scale = Mathf.Min(area.width / tr.width, area.height / tr.height);
+            float w = tr.width * scale, h = tr.height * scale;
+            var dst = new Rect(area.x + (area.width - w) / 2f, area.y + (area.height - h) / 2f, w, h);
+            var uv = new Rect(tr.x / tex.width, tr.y / tex.height, tr.width / tex.width, tr.height / tex.height);
+            GUI.DrawTextureWithTexCoords(dst, tex, uv);
         }
 
         private static void Shadowed(Rect r, string text, GUIStyle style, Color color)

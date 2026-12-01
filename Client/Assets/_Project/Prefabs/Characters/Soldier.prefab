@@ -208,6 +208,13 @@ MonoBehaviour:
   _showDebug: 0
   _knockbackGroundDecel: 18
   _knockbackMinTime: 0.25
+  _pogoHeight: 4.5
+  _pogoBoostHeight: 9
+  _pogoMoveSpeed: 12
+  _pogoAccel: 45
+  _ropeClimbSpeed: 6
+  _ropeMinLength: 1.5
+  _ropeSwingForce: 22
 --- !u!114 &3617272336202399646
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235,6 +242,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Character.CharacterHealth
   _maxHp: 100
   _deathY: -2
+  _safeFallHeight: 4
+  _fallDamagePerCell: 5
+  _maxFallDamage: 50
+  _pogoFallDivisor: 5
 --- !u!114 &1273262486419267812
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -250,6 +261,8 @@ MonoBehaviour:
   _weapons:
   - {fileID: 11400000, guid: 6669ed5515978bb42bf50d524beb3381, type: 2}
   - {fileID: 11400000, guid: 83f698de61dc2aa4fb560cdbc773b829, type: 2}
+  - {fileID: 11400000, guid: 636357e90dc74f549bf18ea8f843c1d7, type: 2}
+  - {fileID: 11400000, guid: e050704859ee5954b943386029ce0b3c, type: 2}
   _crosshairSprite: {fileID: 21300000, guid: c725559ef79e0f2448019c40ca53f017, type: 3}
   _crosshairDistance: 3
   _previewDots: 32

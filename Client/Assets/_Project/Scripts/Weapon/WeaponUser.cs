@@ -158,6 +158,7 @@ namespace Noryangjin.Weapon
                 if (kb.digit1Key.wasPressedThisFrame) Select(0);
                 if (kb.digit2Key.wasPressedThisFrame) Select(1);
                 if (kb.digit3Key.wasPressedThisFrame) Select(2);
+                if (kb.digit4Key.wasPressedThisFrame) Select(3);
             }
             Mouse mouse = Mouse.current;
             if (mouse != null)
@@ -218,9 +219,26 @@ namespace Noryangjin.Weapon
                     Noryangjin.Network.MatchNet.Instance.RequestFire(_current, AimDir, power);
                 return;
             }
+            if (w is GadgetWeapon gadget)
+            {
+                UseGadget(gadget);
+                return;
+            }
             w.Fire(this, AimDir, power);
             AnyFired?.Invoke(this, w);
             if (TurnManager.Instance != null) TurnManager.Instance.NotifyAttacked();
+        }
+
+        public int Team => _health != null ? _health.Team : 0;
+
+        public int UsesLeft(int index) =>
+            index >= 0 && index < _weapons.Length && _weapons[index] is GadgetWeapon g ? GadgetUses.Left(Team, index, g.MaxUses) : -1;
+
+        private void UseGadget(GadgetWeapon gadget)
+        {
+            int turn = TurnManager.Instance != null ? TurnManager.Instance.TurnNumber : 0;
+            if (!GadgetUses.CanUse(Team, _current, gadget.MaxUses, turn)) return;
+            if (gadget.Activate(this, AimDir)) GadgetUses.Commit(Team, _current, gadget.MaxUses, turn);
         }
 
         public void SetWeapons(WeaponData[] weapons, Sprite crosshair)

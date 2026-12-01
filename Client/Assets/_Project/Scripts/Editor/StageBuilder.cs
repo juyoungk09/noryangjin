@@ -22,6 +22,7 @@ namespace Noryangjin.EditorTools
         private const string PrefabFolder = "Assets/_Project/Prefabs/Characters";
         private const string TopTileName = "ground_top";
         private const string FillTileName = "ground";
+        private const string AnchorTileName = "ground_anchor";
         private const int Ppu = PixelArtImporter.PixelsPerUnit;
 
         private static readonly Color UndergroundColor = new Color32(38, 38, 42, 255);
@@ -53,18 +54,22 @@ namespace Noryangjin.EditorTools
 
             float viewW = RefWidth / (float)Ppu;
             float viewH = RefHeight / (float)Ppu;
-            int[] heights = StageGenerator.Generate(city);
+            StageGenerator.Layout layout = StageGenerator.Generate(city);
+            TileBase anchor = tiles.FirstOrDefault(t => t.name == AnchorTileName);
 
             Undo.IncrementCurrentGroup();
             int undoGroup = Undo.GetCurrentGroup();
 
             Tilemap tilemap = FindOrCreateTerrain();
             Undo.RegisterCompleteObjectUndo(tilemap, "Stage");
-            StageGenerator.Paint(tilemap, heights, top, fill);
+            StageGenerator.Paint(tilemap, layout, top, fill, anchor);
 
             var tmSo = new SerializedObject(tilemap.GetComponent<TerrainManager>());
             tmSo.FindProperty("_topTile").objectReferenceValue = top;
             tmSo.FindProperty("_fillTile").objectReferenceValue = fill;
+            SerializedProperty indestructible = tmSo.FindProperty("_indestructibleTiles");
+            indestructible.arraySize = anchor != null ? 1 : 0;
+            if (anchor != null) indestructible.GetArrayElementAtIndex(0).objectReferenceValue = anchor;
             tmSo.ApplyModifiedProperties();
 
             RemoveSceneCharacters();
@@ -78,7 +83,7 @@ namespace Noryangjin.EditorTools
 
             Undo.CollapseUndoOperations(undoGroup);
             EditorSceneManager.MarkSceneDirty(tilemap.gameObject.scene);
-            Debug.Log($"[StageBuilder] '{city}' 스테이지: {MapWidth}×{Mathf.CeilToInt(viewH)}칸, 땅 높이 {heights.Min()}~{heights.Max()}칸");
+            Debug.Log($"[StageBuilder] '{city}' 스테이지: {layout.Width}×{layout.Height}칸");
         }
 
         private static T GetOrAdd<T>(GameObject go) where T : Component

@@ -14,7 +14,7 @@ namespace Noryangjin.Core
         public static TurnManager Instance { get; private set; }
 
         [Tooltip("한 턴 시간 (초)")]
-        [SerializeField, Range(5f, 30f)] private float _turnTime = 15f;
+        [SerializeField, Range(5f, 30f)] private float _turnTime = 10f;
         [Tooltip("공격하고 도망갈 수 있는 시간 (초)")]
         [SerializeField] private float _retreatTime = 3f;
         [Tooltip("다 멈출 때까지 기다리는 시간 최소/최대 (초)")]
@@ -47,7 +47,11 @@ namespace Noryangjin.Core
 
         public float ReturnCountdown => Mathf.Max(0f, _autoReturnTime - _gameOverTimer);
 
-        private void Awake() => Instance = this;
+        private void Awake()
+        {
+            Instance = this;
+            GadgetUses.Reset();
+        }
 
         private void OnDestroy()
         {
@@ -172,7 +176,11 @@ namespace Noryangjin.Core
                 CurrentPhase = Phase.GameOver;
                 WinnerTeam = alive == 1 ? lastAlive : -1;
                 _gameOverTimer = 0f;
-                if (WinnerTeam >= 0 && Campaign.SelectedRegion >= 0) Campaign.SetWinner(Campaign.SelectedRegion, WinnerTeam);
+                if (WinnerTeam >= 0 && Campaign.SelectedRegion >= 0)
+                {
+                    Campaign.SetWinner(Campaign.SelectedRegion, WinnerTeam);
+                    Campaign.SetPendingResult(Campaign.SelectedRegion, WinnerTeam);
+                }
                 ApplyControl();
                 Debug.Log($"[TurnManager] 게임 종료 — {(WinnerTeam >= 0 ? teams.TeamName(WinnerTeam) + " 승리" : "무승부")}");
                 GameEnded?.Invoke(WinnerTeam);
@@ -200,7 +208,7 @@ namespace Noryangjin.Core
 
         private static bool AllSettled()
         {
-            if (GrenadeProjectile.ActiveCount > 0) return false;
+            if (GrenadeProjectile.ActiveCount > 0 || BrickProjectile.ActiveCount > 0 || FieldItem.ActiveFuseCount > 0) return false;
             foreach (CharacterHealth h in CharacterHealth.All)
                 if (!h.Movement.IsSettled) return false;
             return true;

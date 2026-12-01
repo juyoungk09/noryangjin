@@ -13,12 +13,16 @@ MonoBehaviour:
   m_Name: Bat
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Weapon.MeleeWeapon
   DisplayName: "\uC57C\uAD6C\uBC29\uB9DD\uC774"
-  UsesCharge: 0
-  ChargeTime: 1.2
+  Icon: {fileID: 21300000, guid: ce31fc1e355ff7d4688f1e53bd4cfb68, type: 3}
+  UsesCharge: 1
+  ChargeTime: 0.9
   Reach: 1.4
   HitRadius: 1.2
-  Damage: 25
-  Knockback: 20
+  Damage: 34
+  MinDamage: 16
+  Knockback: 24
+  MinKnockback: 10
   UpwardBias: 0.8
   DigRadius: 0
+  DigLength: 0
   SwingColor: {r: 1, g: 1, b: 1, a: 0.9}

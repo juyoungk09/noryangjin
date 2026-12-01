@@ -13,15 +13,19 @@ MonoBehaviour:
   m_Name: Grenade
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Weapon.GrenadeWeapon
   DisplayName: "\uC218\uB958\uD0C4"
+  Icon: {fileID: 21300000, guid: 8a33e2149c416c642b9d9116158d39ca, type: 3}
   UsesCharge: 1
   ChargeTime: 1.2
   ProjectileSprite: {fileID: 21300000, guid: 8a33e2149c416c642b9d9116158d39ca, type: 3}
   MinSpeed: 5
   MaxSpeed: 24
   GravityScale: 2
+  WindFactor: 1
+  Radius: 0.3
   Bounciness: 0.45
+  RestSpeed: 1.5
   Fuse: 3
-  TerrainRadius: 2.5
-  DamageRadius: 4
+  TerrainRadius: 3.2
+  DamageRadius: 5.5
   MaxDamage: 45
   Knockback: 14

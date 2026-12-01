@@ -72,5 +72,23 @@ namespace Noryangjin.Weapon
             }
             return bestDist < float.MaxValue;
         }
+
+        public static bool StepUntilHit(ref Vector2 pos, ref Vector2 vel, Vector2 accel, float radius,
+                                        Collider2D ignore, out RaycastHit2D hit)
+        {
+            vel += accel * Dt;
+            Vector2 move = vel * Dt;
+            float dist = move.magnitude;
+
+            if (dist > 1e-5f && CircleCast(pos, radius, move / dist, dist, ignore, out hit))
+            {
+                pos = hit.centroid;
+                return true;
+            }
+
+            hit = default;
+            pos += move;
+            return false;
+        }
     }
 }

@@ -428,6 +428,7 @@ GameObject:
   - component: {fileID: 609502330}
   - component: {fileID: 609502329}
   - component: {fileID: 609502328}
+  - component: {fileID: 609502335}
   m_Layer: 0
   m_Name: Terrain
   m_TagString: Untagged
@@ -477,7 +478,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3084bb112549f144a91ef2913be076fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Terrain.TerrainManager
-  _indestructibleTiles: []
+  _indestructibleTiles:
+  - {fileID: 11400000, guid: 1c2071c8269707d44b6f6e6bd70b5f65, type: 2}
   _fillTile: {fileID: 11400000, guid: e14460759369edf4586706af9d96cff3, type: 2}
   _topTile: {fileID: 11400000, guid: 0a8a5ed0688d8594994631b4ddbf59e4, type: 2}
   _dropFloatingChunks: 1
@@ -24804,6 +24806,25 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
+--- !u!114 &609502335
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 609502326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64890129627c2a2479305d3cee763e47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Terrain.StageRuntime
+  _background: {fileID: 330903012}
+  _regionBackgrounds:
+  - {fileID: 21300000, guid: e00cf445e94532a45bdced0000cb048a, type: 3}
+  - {fileID: 21300000, guid: 9e735189ce6378a458af8ba3207ec051, type: 3}
+  - {fileID: 21300000, guid: 454ddbfbdc01f7146be5a5a457f9a9ad, type: 3}
+  - {fileID: 21300000, guid: efe73a2b1690436f9cefab28439cb055, type: 3}
+  - {fileID: 21300000, guid: b68db751dd36d2c439cf124a8346bece, type: 3}
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -24903,6 +24924,7 @@ GameObject:
   - component: {fileID: 699845515}
   - component: {fileID: 699845517}
   - component: {fileID: 699845518}
+  - component: {fileID: 699845519}
   m_Layer: 0
   m_Name: Game
   m_TagString: Untagged
@@ -24998,11 +25020,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61644c360059f4441b8d7d1ee8acc8d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Core.TurnManager
-  _turnTime: 15
+  _turnTime: 10
   _retreatTime: 3
   _minSettleTime: 0.6
   _maxSettleTime: 6
   _maxWind: 6
+  _autoReturnTime: 6
 --- !u!114 &699845517
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25041,6 +25064,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Network.MatchNet
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &699845519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699845511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5e88a22824980143a9a826540efd125, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Weapon.FieldItems
+  _mineSprite: {fileID: 21300000, guid: 0312957eaa4875e48beec3b1d9553fc2, type: 3}
+  _crateSprite: {fileID: 21300000, guid: e26b1cf3fb8f02c4ba0a81abbc30c58b, type: 3}
+  _parachuteSprite: {fileID: 21300000, guid: d46049ef19cb0c14d84d060648e2b27a, type: 3}
+  _firstDropTurn: 2
+  _dropChance: 0.5
+  _maxCrates: 2
+  _healAmount: 30
+  _pickupRadius: 1.4
+  _mineTriggerRadius: 2
+  _mineFuse: 1.5
+  _mineTerrainRadius: 3
+  _mineDamageRadius: 5
+  _mineMaxDamage: 40
+  _mineKnockback: 14
 --- !u!1 &814177986
 GameObject:
   m_ObjectHideFlags: 0

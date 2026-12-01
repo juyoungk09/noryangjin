@@ -10,6 +10,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
 
 namespace Noryangjin.EditorTools
 {
@@ -22,6 +23,8 @@ namespace Noryangjin.EditorTools
         private const string BackgroundFolder = "Assets/_Project/Art/Sprites/Backgrounds";
         private const string MenuBackgroundPath = BackgroundFolder + "/noryangjin.png";
         private const string LobbyMapPath = BackgroundFolder + "/lobby.png";
+        private const string StartBackgroundPath = BackgroundFolder + "/start.png";
+        private const string SplashTitlePath = BackgroundFolder + "/노량진의 봄.png";
         private static readonly string[] CharacterPrefabs = { "Soldier", "Citizen" };
 
         [MenuItem("Noryangjin/LAN 멀티 + 로비 설치", priority = 103)]
@@ -89,10 +92,23 @@ namespace Noryangjin.EditorTools
             if (game.GetComponent<NetworkObject>() == null) Undo.AddComponent<NetworkObject>(game);
             if (game.GetComponent<MatchNet>() == null) Undo.AddComponent<MatchNet>(game);
             SetupStageRuntime(log);
+            SetupFieldItems(game, log);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             log.Add("Game 씬: NetworkObject + MatchNet 추가, 저장함");
+        }
+
+        private static void SetupFieldItems(GameObject game, List<string> log)
+        {
+            var items = game.GetComponent<Noryangjin.Weapon.FieldItems>();
+            if (items == null) items = Undo.AddComponent<Noryangjin.Weapon.FieldItems>(game);
+            var so = new SerializedObject(items);
+            so.FindProperty("_mineSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Sprites/Weapons/mine.png");
+            so.FindProperty("_crateSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Sprites/Weapons/crate.png");
+            so.FindProperty("_parachuteSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Sprites/Weapons/parachute.png");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            log.Add("Game 씬: 지뢰·보급 상자 관리자(FieldItems) 추가");
         }
 
         private static void SetupStageRuntime(List<string> log)
@@ -106,6 +122,16 @@ namespace Noryangjin.EditorTools
 
             var stage = terrain.GetComponent<StageRuntime>();
             if (stage == null) stage = Undo.AddComponent<StageRuntime>(terrain.gameObject);
+
+            TileBase anchorTile = null;
+            foreach (TileBase t in TerrainTileSetup.EnsureTiles())
+                if (t != null && t.name == "ground_anchor") anchorTile = t;
+            var terrainSo = new SerializedObject(terrain);
+            SerializedProperty indestructible = terrainSo.FindProperty("_indestructibleTiles");
+            indestructible.arraySize = anchorTile != null ? 1 : 0;
+            if (anchorTile != null) indestructible.GetArrayElementAtIndex(0).objectReferenceValue = anchorTile;
+            terrainSo.ApplyModifiedPropertiesWithoutUndo();
+            if (anchorTile == null) log.Add("⚠ 철골 타일(ground_anchor) 못 찾음 → 공중 발판이 첫 폭발에 무너질 수 있음");
 
             SpriteRenderer background = null;
             if (Camera.main != null)
@@ -209,7 +235,7 @@ namespace Noryangjin.EditorTools
             if (mainMenu == null) mainMenu = new GameObject("MainMenu").AddComponent<MainMenu>();
 
             var so = new SerializedObject(mainMenu);
-            so.FindProperty("_background").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(MenuBackgroundPath);
+            ApplyStartImages(so);
             SerializedProperty prefabs = so.FindProperty("_networkPrefabs");
             prefabs.arraySize = CharacterPrefabs.Length;
             for (int i = 0; i < CharacterPrefabs.Length; i++)
@@ -253,11 +279,111 @@ namespace Noryangjin.EditorTools
             so.FindProperty("_map").objectReferenceValue = mapTexture;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            SetupStoryPlayer(map.gameObject, log);
+
             EditorSceneManager.SaveScene(lobby, LobbyScenePath);
             if (active.IsValid()) SceneManager.SetActiveScene(active);
             EditorSceneManager.CloseScene(lobby, true);
             log.Add((exists ? "Lobby 씬 갱신: " : "Lobby 씬 만듦: ") + LobbyScenePath +
                     (mapTexture == null ? " ⚠ lobby.png를 못 찾음" : ""));
+        }
+
+        private const string StoryJsonPath = "Assets/_Project/Data/Story/story.json";
+        private const string PortraitFolder = "Assets/_Project/Art/Sprites/Portraits";
+
+        [MenuItem("Noryangjin/스토리 그림 다시 연결 (Lobby 씬)", priority = 107)]
+        public static void RelinkPortraits()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.OpenScene(LobbyScenePath);
+            var story = Object.FindFirstObjectByType<StoryPlayer>();
+            if (story == null)
+            {
+                EditorUtility.DisplayDialog("스토리 그림", "Lobby 씬에 StoryPlayer가 없음 → 'LAN 멀티 + 로비 설치' 먼저 실행", "확인");
+                return;
+            }
+            var log = new List<string>();
+            SetupStoryPlayer(story.gameObject, log);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            EditorUtility.DisplayDialog("스토리 그림", string.Join("\n", log), "확인");
+        }
+
+        private static void ApplyStartImages(SerializedObject menu)
+        {
+            foreach (string path in PixelArtImporter.HiResImages)
+            {
+                if (AssetImporter.GetAtPath(path) is not TextureImporter importer) continue;
+                PixelArtImporter.ApplyHiResSettings(importer);
+                importer.SaveAndReimport();
+            }
+            var start = AssetDatabase.LoadAssetAtPath<Texture2D>(StartBackgroundPath);
+            menu.FindProperty("_background").objectReferenceValue = start != null ? start : AssetDatabase.LoadAssetAtPath<Texture2D>(MenuBackgroundPath);
+            menu.FindProperty("_splashTitle").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(SplashTitlePath);
+        }
+
+        [MenuItem("Noryangjin/시작 화면 적용 (Menu 씬)", priority = 108)]
+        public static void ApplyStartScreen()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.OpenScene(MenuScenePath);
+            var menu = Object.FindFirstObjectByType<MainMenu>();
+            if (menu == null)
+            {
+                EditorUtility.DisplayDialog("시작 화면", "Menu 씬에 MainMenu가 없음 → 'LAN 멀티 + 로비 설치' 먼저 실행", "확인");
+                return;
+            }
+            var so = new SerializedObject(menu);
+            ApplyStartImages(so);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            bool ok = so.FindProperty("_background").objectReferenceValue != null && so.FindProperty("_splashTitle").objectReferenceValue != null;
+            EditorUtility.DisplayDialog("시작 화면", ok ? "start.png 배경 + 노량진의 봄 인트로 적용하고 Menu 씬 저장함" : "⚠ 그림을 못 찾음 (Backgrounds 폴더 확인)", "확인");
+        }
+
+                private static void SetupStoryPlayer(GameObject lobbyGo, List<string> log)
+        {
+            var story = lobbyGo.GetComponent<StoryPlayer>();
+            if (story == null) story = lobbyGo.AddComponent<StoryPlayer>();
+
+            var portraits = new List<(string id, Sprite sprite)>();
+            foreach (string id in Campaign.TeamIds)
+            {
+                Sprite first = null;
+                foreach (Object o in AssetDatabase.LoadAllAssetsAtPath($"Assets/_Project/Art/Sprites/Characters/{id}.png"))
+                    if (o is Sprite s && s.name == $"{id}_0") first = s;
+                if (first != null) portraits.Add((id, first));
+            }
+
+            if (AssetDatabase.IsValidFolder(PortraitFolder))
+            {
+                foreach (string guid in AssetDatabase.FindAssets("t:Sprite", new[] { PortraitFolder }))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                    if (sprite == null) continue;
+                    string id = Path.GetFileNameWithoutExtension(path);
+                    portraits.RemoveAll(p => p.id == id);
+                    portraits.Add((id, sprite));
+                }
+            }
+
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(StoryJsonPath);
+            var so = new SerializedObject(story);
+            so.FindProperty("_json").objectReferenceValue = json;
+            SerializedProperty list = so.FindProperty("_portraits");
+            list.arraySize = portraits.Count;
+            for (int i = 0; i < portraits.Count; i++)
+            {
+                SerializedProperty e = list.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("id").stringValue = portraits[i].id;
+                e.FindPropertyRelative("sprite").objectReferenceValue = portraits[i].sprite;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            log.Add($"스토리: {StoryJsonPath}" + (json == null ? " ⚠ 파일 없음" : "") +
+                    $", 캐릭터 그림 {portraits.Count}개 ({string.Join(", ", portraits.ConvertAll(p => p.id))})");
         }
 
         private static Camera CreateCamera(Color background)

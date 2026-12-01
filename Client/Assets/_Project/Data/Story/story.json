@@ -1,0 +1,861 @@
+{
+  "aliases": [
+    {
+      "id": "junyoung",
+      "use": "citizen"
+    },
+    {
+      "id": "civilian",
+      "use": "citizen"
+    },
+    {
+      "id": "crowd",
+      "use": "citizen"
+    },
+    {
+      "id": "woojin",
+      "use": "soldier"
+    },
+    {
+      "id": "wonwoo",
+      "use": "soldier"
+    },
+    {
+      "id": "woochan",
+      "use": "soldier"
+    },
+    {
+      "id": "daehoon",
+      "use": "soldier"
+    },
+    {
+      "id": "hohyun",
+      "use": "soldier"
+    },
+    {
+      "id": "hanul",
+      "use": "soldier"
+    },
+    {
+      "id": "subordinate",
+      "use": "soldier"
+    },
+    {
+      "id": "wonwoo_sleep",
+      "use": "wonwoo"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "intro",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "민주화 시위의 구호가 들리다, 진압 소식이 전해진다.",
+          "left": "-",
+          "right": "-"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "우린 민주화를 요구하러 나온 거였어.",
+          "left": "junyoung"
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "진압 뒤에 다친 사람이 생겼어. 흩어진 사람들도 찾고 있어.",
+          "left": "civilian"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "먼저 사람들부터 챙기자. 그다음엔 함께 결정해.",
+          "left": "junyoung"
+        },
+        {
+          "speaker": "radio",
+          "name": "???(무전)",
+          "text": "네 지역을 확인해. 마지막 보고는 노량진으로 올려.",
+          "right": "blackhohyun"
+        },
+        {
+          "speaker": "radio",
+          "name": "장한울(무전)",
+          "text": "예! 제가 보고서를 모으겠습니다.",
+          "right": "-"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "좋아. 어디부터 갈까?"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "광주·부산·대전·수원 중 한 곳을 고르세요. 노량진은 아직 잠겨 있습니다."
+        }
+      ]
+    },
+    {
+      "id": "gwangju_before",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "광주. 붉은 황혼, 무등산과 옛 전남도청·분수대.",
+          "left": "junyoung",
+          "right": "woojin"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "도청 앞에 사람들이 남아 있어. 처음엔 목소리를 내러 모였는데."
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "지금은 서로를 지켜야 해.",
+          "left": "civilian"
+        },
+        {
+          "speaker": "right",
+          "name": "설우진",
+          "text": "우선 다친 사람부터 옮겨. 대치한 사람을 함부로 밀지 마."
+        },
+        {
+          "speaker": "radio",
+          "name": "???(무전)",
+          "text": "광주 상황을 보고해. 도청 앞을 확보하라.",
+          "right": "blackhohyun"
+        },
+        {
+          "speaker": "right",
+          "name": "설우진",
+          "text": "알겠습니다. 현장은 제가 직접 보겠습니다.",
+          "right": "woojin"
+        }
+      ]
+    },
+    {
+      "id": "gwangju_after_citizen",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "전장이 조용해진다. 시민들이 서로의 이름을 부르고 부상자를 부축한다. 분수대 앞에 손준영이 선다.",
+          "left": "junyoung",
+          "right": "woojin"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "이겼다는 말보다, 지금 여기 있는 사람들부터 세고 싶어."
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "돌아올 사람을 기다리는 이들도 있어.",
+          "left": "civilian"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "그럼 소식을 전하자. 우리가 여기서 무엇을 요구했는지도!",
+          "left": "junyoung"
+        },
+        {
+          "speaker": "right",
+          "name": "설우진(멀리서)",
+          "text": "...아직 부족하군. 내 판단도, 내 지휘도."
+        }
+      ]
+    },
+    {
+      "id": "gwangju_after_soldier",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "전장이 멎는다. 군은 자리를 지키고 시민들은 서로를 도우며 물러난다. 승리 연출 뒤에도 광장은 조용하다.",
+          "left": "junyoung",
+          "right": "woojin"
+        },
+        {
+          "speaker": "right",
+          "name": "설우진",
+          "text": "역시 나는 지휘관으로 소질이 있나 봐. ...먼저 다친 사람부터 확인해."
+        },
+        {
+          "speaker": "right",
+          "name": "부하",
+          "text": "예. 도청 쪽에도 사람이 남아 있습니다.",
+          "right": "subordinate"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "물러나자. 여기서 들은 목소리까지 버리고 갈 순 없어.."
+        }
+      ]
+    },
+    {
+      "id": "busan_before",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "부산. 청록색 바다, 부산타워·들린 영도대교·항만.",
+          "left": "junyoung",
+          "right": "wonwoo"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "영도대교가 올라갔네. 건너편 사람들부터 확인하자."
+        },
+        {
+          "speaker": "radio",
+          "name": "???(무전)",
+          "text": "다리가 내려오면 항만 길을 확보해.",
+          "right": "blackhohyun"
+        },
+        {
+          "speaker": "right",
+          "name": "탁원우",
+          "text": "...(끄덕).",
+          "right": "wonwoo"
+        },
+        {
+          "speaker": "radio",
+          "name": "???(무전)",
+          "text": "듣고 있는ㄱ.. (뚜 뚜 뚜...)",
+          "right": "blackhohyun"
+        },
+        {
+          "speaker": "right",
+          "name": "부하",
+          "text": "몬스터는 벌써 네 캔째인데요.",
+          "right": "subordinate"
+        },
+        {
+          "speaker": "right",
+          "name": "탁원우",
+          "text": "이제 다섯 캔째.",
+          "right": "wonwoo"
+        }
+      ]
+    },
+    {
+      "id": "busan_after_citizen",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "항만 쪽에서 시민들이 손을 흔든다.",
+          "left": "junyoung",
+          "right": "wonwoo"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "부산 소식도 전하자. 바닷바람이면 금방 갈 줄 알았는데, 무전이 더 빠르겠네."
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "오늘은 네가 먼저 눈치챘네.",
+          "left": "civilian"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "탁원우가 빈 캔을 내려놓고 눈을 감는다. 부하가 패배 보고를 부르지만 대답이 없다.",
+          "right": "wonwoo_sleep"
+        },
+        {
+          "speaker": "voice",
+          "name": "부하",
+          "text": "지휘관님? ...몬스터가 떨어진 뒤로 주무시는 건가?"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "부하가 조심히 보고서를 접는다."
+        }
+      ]
+    },
+    {
+      "id": "busan_after_soldier",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "부하가 항만 확보 소식을 알리러 달려온다. 탁원우는 벤치에 앉아 잠들어 있다.",
+          "left": "junyoung",
+          "right": "wonwoo_sleep"
+        },
+        {
+          "speaker": "voice",
+          "name": "부하",
+          "text": "지휘관님, 이겼습니다! ...지휘관님?"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "저 사람은 승리 소식도 자고 나서 듣겠네. 우린 물러나자."
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "부하가 '몬스터 음료 없음. 취침 중'이라고 보고서 여백에 적는다."
+        }
+      ]
+    },
+    {
+      "id": "daejeon_before",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "대전. 황토빛 노을, 시계탑이 있는 옛 대전역과 역전 광장.",
+          "left": "junyoung",
+          "right": "woochan"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "역 앞에 사람이 많아. 먼저 길을 비워 주자."
+        },
+        {
+          "speaker": "radio",
+          "name": "???(무전)",
+          "text": "우찬, 대전역 앞 상황을 보고해.",
+          "right": "blackhohyun"
+        },
+        {
+          "speaker": "right",
+          "name": "김우찬",
+          "text": "시계는 멈추지 않지요. 때를 놓치기 전에 살피겠습니다.",
+          "right": "woochan"
+        },
+        {
+          "speaker": "right",
+          "name": "부하",
+          "text": "지금 움직입니까?",
+          "right": "subordinate"
+        },
+        {
+          "speaker": "right",
+          "name": "김우찬",
+          "text": "사람들부터 비켜 세우고.",
+          "right": "woochan"
+        }
+      ]
+    },
+    {
+      "id": "daejeon_after_citizen",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "시계탑 아래에서 시민들이 역전 광장을 빠져나온 사람들을 확인한다.",
+          "left": "junyoung",
+          "right": "woochan"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "여기까지 함께 나왔네. 다음 소식은 어디로 전할까?"
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "먼저 대전에서 기다리는 사람들에게.",
+          "left": "civilian"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "김우찬이 본부에 보낼 보고서를 접어 주머니에 넣는다."
+        },
+        {
+          "speaker": "right",
+          "name": "김우찬",
+          "text": "때를 놓친 기차를 붙들 수는 없지. 당분간 무전은... 정비 중이라고 해 두게."
+        },
+        {
+          "speaker": "right",
+          "name": "부하",
+          "text": "보고를 안 하시게요?",
+          "right": "subordinate"
+        },
+        {
+          "speaker": "right",
+          "name": "김우찬",
+          "text": "내가 직접 할 때까지는 조용히 있게. 잠시...",
+          "right": "woochan"
+        }
+      ]
+    },
+    {
+      "id": "daejeon_after_soldier",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "김우찬이 시계를 확인한 뒤 무전기를 든다.",
+          "left": "junyoung",
+          "right": "woochan"
+        },
+        {
+          "speaker": "right",
+          "name": "김우찬",
+          "text": "본부, 대전 결과를 전하네. 역 앞의 전투는 끝났어."
+        },
+        {
+          "speaker": "radio",
+          "name": "???(무전)",
+          "text": "역시 우찬이군. 자세한 보고서를 보내 줘.",
+          "right": "blackhohyun"
+        },
+        {
+          "speaker": "radio",
+          "name": "장한울(무전 너머)",
+          "text": "제 보고서 양식도 아주 좋은데요!",
+          "right": "-"
+        },
+        {
+          "speaker": "right",
+          "name": "김우찬",
+          "text": "보고서는 목적지에 도착해야 가치가 있지. 바로 보내겠네.",
+          "right": "woochan"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "손준영이 동료들과 물러난다."
+        }
+      ]
+    },
+    {
+      "id": "suwon_before",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "수원. 푸른 새벽, 팔달문·성곽과 팔달산 능선.",
+          "left": "junyoung",
+          "right": "daehoon"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "팔달문 아래로 사람들이 나올 수 있겠어."
+        },
+        {
+          "speaker": "radio",
+          "name": "???(무전)",
+          "text": "수원 길목을 확인해. 북쪽으로 이어지는 길이다.",
+          "right": "blackhohyun"
+        },
+        {
+          "speaker": "right",
+          "name": "강대훈",
+          "text": "길은 이미 봤습니다. 끝나면 다른 데도 좀 가 보고 싶네요.",
+          "right": "daehoon"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "여행 계획이야, 작전 계획이야?"
+        },
+        {
+          "speaker": "right",
+          "name": "강대훈",
+          "text": "둘 다. 지금은 작전부터."
+        }
+      ]
+    },
+    {
+      "id": "suwon_after_citizen",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "푸른 하늘이 조금 밝아진다. 시민들이 문 아래를 지나 서로를 찾는다.",
+          "left": "junyoung",
+          "right": "daehoon"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "새벽이 지나기 전에 끝났네. 이제 사람들 데리고 나가자."
+        },
+        {
+          "speaker": "right",
+          "name": "강대훈",
+          "text": "오늘 경로는 완전히 틀렸어. 그래도 다음 지도를 그리면 되지."
+        },
+        {
+          "speaker": "right",
+          "name": "강대훈",
+          "text": "이참에 노량진에서 회나 먹을까?"
+        }
+      ]
+    },
+    {
+      "id": "suwon_after_soldier",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "강대훈이 마지막으로 성곽과 팔달산 쪽을 살핀 뒤 지도를 접는다.",
+          "left": "junyoung",
+          "right": "daehoon"
+        },
+        {
+          "speaker": "right",
+          "name": "강대훈",
+          "text": "예상대로였어. 이제 다음 목적지를 정해야겠는데."
+        },
+        {
+          "speaker": "right",
+          "name": "부하",
+          "text": "노량진에 보고부터 하셔야죠.",
+          "right": "subordinate"
+        },
+        {
+          "speaker": "right",
+          "name": "강대훈",
+          "text": "알았어. 보고하고, 이참에 노량진에서 회나 먹을까?",
+          "right": "daehoon"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "손준영과 동료들이 물러난다."
+        }
+      ]
+    },
+    {
+      "id": "noryangjin_unlock",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "지도에 네 지역의 결과가 남았다. 노량진이 열린다.",
+          "left": "civilian",
+          "right": "-"
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "이제 노량진이야."
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "명단도 챙겼어. 이번엔 진짜야.",
+          "left": "junyoung"
+        },
+        {
+          "speaker": "radio",
+          "name": "장한울(무전)",
+          "text": "지휘관님, 네 지역의 보고가 도착했습니다!"
+        },
+        {
+          "speaker": "radio",
+          "name": "???(무전)",
+          "text": "직접 확인하겠다. 노량진에서 보자.",
+          "right": "blackhohyun"
+        }
+      ]
+    },
+    {
+      "id": "noryangjin_before",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "노량진. 깊은 밤, 구 수산시장과 학원가 빌딩 거리. 무전 속 '???'의 얼굴이 처음 드러난다.",
+          "left": "junyoung",
+          "right": "hanul"
+        },
+        {
+          "speaker": "right",
+          "name": "장한울",
+          "text": "총지휘관 윤호현님, 네 지역 보고입니다! 제가 전부 정리했어요."
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "우찬의 보고도 있나?",
+          "right": "hohyun"
+        },
+        {
+          "speaker": "right",
+          "name": "장한울",
+          "text": "...그건 맨 위에 있습니다.",
+          "right": "hanul"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "시장도 학원가도 아직 불이 켜져 있어. 기다리는 사람들이 있겠지."
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "<b>호현 철폐!! 독재 타도!!\n호현 철폐!! 독재 타도!!</b>",
+          "left": "civilian"
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "노량진의 결과는 내가 정한다.",
+          "right": "hohyun"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "사람들 사는 곳을 혼자 결정할 순 없어.",
+          "left": "junyoung"
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "잼나이, 승산은?"
+        },
+        {
+          "speaker": "radio",
+          "name": "AI",
+          "text": "결과를 계산할 수 없습니다."
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "그건 나도 몰라. 그래도 같이 가는 거야."
+        }
+      ]
+    },
+    {
+      "id": "noryangjin_after_citizen",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "윤호현의 단말기가 꺼진다. 장한울의 보고서가 바닥에 흩어진다.",
+          "left": "junyoung",
+          "right": "hanul"
+        },
+        {
+          "speaker": "right",
+          "name": "장한울",
+          "text": "지휘관님, 재계산하면 다른 답이 나올 수도..."
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "됐어. 사람의 선택을 숫자로 다 묶을 수는 없었군.",
+          "right": "hohyun"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "서로 무사한지 확인하자. 끝났다고 그냥 흩어지지 말고."
+        }
+      ]
+    },
+    {
+      "id": "noryangjin_after_soldier",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "시장과 학원가의 불빛이 하나씩 꺼진다. 윤호현이 지도 가운데의 노량진 노드를 누른다.",
+          "left": "junyoung",
+          "right": "hanul"
+        },
+        {
+          "speaker": "right",
+          "name": "장한울",
+          "text": "축하드립니다! 제가 승리 보고를—"
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "내가 직접 하지. 모든 결정은 여기로 모아.",
+          "right": "hohyun"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "오늘은 졌어. 그래도 누가 있었는지는 꼭 기억하자."
+        }
+      ]
+    },
+    {
+      "id": "ending_citizen",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "처음에는 조용하다. 손준영이 바닥에 떨어진 명단을 줍는다.",
+          "left": "junyoung",
+          "right": "-"
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "이번엔 네가 명단을 잃어버렸네.",
+          "left": "civilian"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "주우면 되지. 자, 이름부터 부를게. 대답 안 한 사람은 같이 찾자.",
+          "left": "junyoung"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "시장 앞, 학원가 골목, 각 도시의 전장이 짧게 스쳐 간다.\n광주의 도청, 부산의 다리, 대전역의 시계, 수원의 성곽이 차례로 비친다."
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "어디서는 이겼고 어디서는 졌어. 그래도 우리가 왜 모였는지는 같았어."
+        },
+        {
+          "speaker": "left",
+          "name": "시민 동료",
+          "text": "다음엔 무엇을 할까?",
+          "left": "civilian"
+        },
+        {
+          "speaker": "left",
+          "name": "손준영",
+          "text": "먼저 다친 사람을 돕고, 있었던 일을 기록하자. 그리고 계속 이야기하자.",
+          "left": "junyoung"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "한 사람의 깃발 대신, 사람들이 서로에게 파란 천과 리본을 건넨다."
+        },
+        {
+          "speaker": "left",
+          "name": "여러 시민",
+          "text": "우리가 여기 있었어!",
+          "left": "crowd"
+        },
+        {
+          "speaker": "left",
+          "name": "여러 시민",
+          "text": "함께 기억하자!"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "밝아지는 하늘. 환호와 박수.\n시민 최종 승리"
+        }
+      ]
+    },
+    {
+      "id": "ending_soldier",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "윤호현이 노량진 지휘실에 혼자 앉아 있다. 장한울이 서류 더미를 들고 들어온다.",
+          "left": "hanul",
+          "right": "hohyun"
+        },
+        {
+          "speaker": "left",
+          "name": "장한울",
+          "text": "다섯 지역의 보고입니다. 각 지역 지휘관의 의견도 같이..."
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "의견은 뒤로. 결정권과 보상은 전부 내 이름으로 모아."
+        },
+        {
+          "speaker": "left",
+          "name": "장한울",
+          "text": "제 이름은 맨 아래에라도 들어갈까요?"
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "우찬의 보고서만 남겨. 나머지는 내가 정리하지."
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "지도 위의 모든 선이 노량진 한 점으로 끌려간다.\n광주의 분수대, 부산 항만, 대전역 시계, 수원의 팔달문에서 사람의 목소리가 하나씩 사라진다."
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "이제야 조용하군. 아무도 내 결정을 막지 못해."
+        },
+        {
+          "speaker": "radio",
+          "name": "AI",
+          "text": "반대 의견을 제거하면 판단의 정확도를 검증할 수 없습니다."
+        },
+        {
+          "speaker": "right",
+          "name": "윤호현",
+          "text": "...꺼."
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "군사 최종 승리"
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "lines": [
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "이 게임에서 그린 인물과 다섯 지역의 전투, 승패는 가상의 이야기입니다.",
+          "left": "-",
+          "right": "-",
+          "bg": "black"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "그러나 민주화를 요구했던 사람들과 그들이 겪은 희생은 실제 역사입니다.",
+          "left": "-",
+          "right": "-",
+          "bg": "black"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "누가 이겼는지만 기억하지 말고, 왜 목소리를 냈는지도 기억해 주세요.",
+          "left": "-",
+          "right": "-",
+          "bg": "black"
+        },
+        {
+          "speaker": "none",
+          "name": "",
+          "text": "<b>《노량진의 봄》</b>",
+          "left": "-",
+          "right": "-",
+          "bg": "black"
+        }
+      ]
+    }
+  ]
+}

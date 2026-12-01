@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Gun
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.Weapon.GunWeapon
   DisplayName: "\uCD1D"
+  Icon: {fileID: 21300000, guid: ede63999a83e2e944891b2245a5950d1, type: 3}
   UsesCharge: 0
   ChargeTime: 1.2
   Shots: 3

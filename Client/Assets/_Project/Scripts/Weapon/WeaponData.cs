@@ -6,6 +6,8 @@ namespace Noryangjin.Weapon
     {
         [Tooltip("화면에 뜨는 이름")]
         public string DisplayName = "무기";
+        [Tooltip("아래 무기 칸에 뜨는 아이콘")]
+        public Sprite Icon;
         [Tooltip("켜면 꾹 눌러서 파워 모으고 떼면 씀 (던지는 무기용)")]
         public bool UsesCharge;
         [Tooltip("파워 0에서 최대까지 차는 시간 (초)")]

@@ -21,6 +21,7 @@ namespace Noryangjin.Network
         private readonly NetworkVariable<int> _winner = new(-1);
         private readonly NetworkVariable<ulong> _activeId = new(ulong.MaxValue);
         private readonly NetworkVariable<int> _region = new(-1);
+        private readonly NetworkVariable<int> _gadgetUses = new(0);
 
         private bool _clientReady;
         private CharacterMovement _serverLastActive;
@@ -28,6 +29,7 @@ namespace Noryangjin.Network
         private InputAction _moveAction;
         private InputAction _jumpAction;
         private float _sentMove;
+        private float _sentClimb;
         private int _sentFacing;
 
         public bool Started => _started.Value;
@@ -47,8 +49,16 @@ namespace Noryangjin.Network
                 _region.Value = Campaign.SelectedRegion;
                 Fx.Replicator = this;
                 GrenadeProjectile.Thrown += OnGrenadeThrown;
+                BrickProjectile.Thrown += OnBrickThrown;
+                FieldItems.Spawned += OnItemSpawned;
+                FieldItems.Removed += OnItemRemoved;
+                FieldItems.Triggered += OnItemTriggered;
                 CharacterHealth.AnyDied += OnCharacterDied;
-                if (TerrainManager.Instance != null) TerrainManager.Instance.Exploded += OnTerrainExploded;
+                if (TerrainManager.Instance != null)
+                {
+                    TerrainManager.Instance.Exploded += OnTerrainExploded;
+                    TerrainManager.Instance.Dug += OnTerrainDug;
+                }
                 return;
             }
 
@@ -64,8 +74,16 @@ namespace Noryangjin.Network
             if (!IsServer) return;
             if (ReferenceEquals(Fx.Replicator, this)) Fx.Replicator = null;
             GrenadeProjectile.Thrown -= OnGrenadeThrown;
+            BrickProjectile.Thrown -= OnBrickThrown;
+            FieldItems.Spawned -= OnItemSpawned;
+            FieldItems.Removed -= OnItemRemoved;
+            FieldItems.Triggered -= OnItemTriggered;
             CharacterHealth.AnyDied -= OnCharacterDied;
-            if (TerrainManager.Instance != null) TerrainManager.Instance.Exploded -= OnTerrainExploded;
+            if (TerrainManager.Instance != null)
+            {
+                TerrainManager.Instance.Exploded -= OnTerrainExploded;
+                TerrainManager.Instance.Dug -= OnTerrainDug;
+            }
         }
 
         private void Update()
@@ -86,6 +104,7 @@ namespace Noryangjin.Network
             _wind.Value = turn.Wind;
             _turnNumber.Value = turn.TurnNumber;
             _winner.Value = turn.WinnerTeam;
+            _gadgetUses.Value = GadgetUses.Pack();
 
             CharacterMovement active = teams.Active;
             if (active != _serverLastActive)
@@ -104,6 +123,7 @@ namespace Noryangjin.Network
             if (turn == null || teams == null) return;
 
             turn.ApplyRemoteState(_phase.Value, _timeLeft.Value, _wind.Value, _turnNumber.Value, _winner.Value);
+            GadgetUses.Unpack(_gadgetUses.Value);
 
             CharacterMovement active = FindMovement(_activeId.Value);
             if (active != null) teams.SetActiveRemote(active);
@@ -123,6 +143,15 @@ namespace Noryangjin.Network
                 MoveRpc(move);
             }
             if (mine && _jumpAction.WasPressedThisFrame()) JumpRpc();
+
+            float climb = mine ? Mathf.Round(_moveAction.ReadValue<Vector2>().y) : 0f;
+            if (!Mathf.Approximately(climb, _sentClimb))
+            {
+                _sentClimb = climb;
+                ClimbRpc(climb);
+            }
+            Keyboard kb = Keyboard.current;
+            if (mine && kb != null && kb.qKey.wasPressedThisFrame) ReleaseRpc();
 
             if (mine && turn.CanAttack)
             {
@@ -182,6 +211,20 @@ namespace Noryangjin.Network
         }
 
         [Rpc(SendTo.Server)]
+        private void ClimbRpc(float climb, RpcParams rpcParams = default)
+        {
+            CharacterMovement c = RemoteTurnCharacter(rpcParams);
+            if (c != null) c.SetRemoteClimb(climb);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void ReleaseRpc(RpcParams rpcParams = default)
+        {
+            CharacterMovement c = RemoteTurnCharacter(rpcParams);
+            if (c != null) c.RemoteRelease();
+        }
+
+        [Rpc(SendTo.Server)]
         private void FacingRpc(int facing, RpcParams rpcParams = default)
         {
             CharacterMovement c = RemoteTurnCharacter(rpcParams);
@@ -220,6 +263,14 @@ namespace Noryangjin.Network
 
         private void OnTerrainExploded(Vector2 pos, float radius, int removed) => ExplodeTerrainRpc(pos, radius);
 
+        private void OnTerrainDug(Vector2 from, Vector2 to, float radius, int removed) => DigTerrainRpc(from, to, radius);
+
+        [Rpc(SendTo.NotServer)]
+        private void DigTerrainRpc(Vector2 from, Vector2 to, float radius)
+        {
+            if (TerrainManager.Instance != null) TerrainManager.Instance.DigLine(from, to, radius);
+        }
+
         [Rpc(SendTo.NotServer)]
         private void ExplodeTerrainRpc(Vector2 pos, float radius)
         {
@@ -245,6 +296,47 @@ namespace Noryangjin.Network
             if (user == null || weaponIndex < 0 || weaponIndex >= user.Weapons.Count) return;
             if (user.Weapons[weaponIndex] is GrenadeWeapon data)
                 GrenadeProjectile.SpawnVisual(data, pos, velocity, wind, user.Collider);
+        }
+
+        private void OnBrickThrown(BrickWeapon data, Vector2 pos, Vector2 velocity, float wind, Collider2D thrower)
+        {
+            var user = thrower != null ? thrower.GetComponent<WeaponUser>() : null;
+            var no = thrower != null ? thrower.GetComponent<NetworkObject>() : null;
+            if (user == null || no == null) return;
+            for (int i = 0; i < user.Weapons.Count; i++)
+                if (user.Weapons[i] == data) { BrickRpc(no.NetworkObjectId, i, pos, velocity, wind); return; }
+        }
+
+        [Rpc(SendTo.NotServer)]
+        private void BrickRpc(ulong throwerId, int weaponIndex, Vector2 pos, Vector2 velocity, float wind)
+        {
+            CharacterMovement thrower = FindMovement(throwerId);
+            var user = thrower != null ? thrower.GetComponent<WeaponUser>() : null;
+            if (user == null || weaponIndex < 0 || weaponIndex >= user.Weapons.Count) return;
+            if (user.Weapons[weaponIndex] is BrickWeapon data)
+                BrickProjectile.SpawnVisual(data, pos, velocity, wind, user.Collider);
+        }
+
+        private void OnItemSpawned(FieldItem item) => ItemSpawnRpc(item.Id, (int)item.Kind, item.Position);
+        private void OnItemRemoved(int id) => ItemRemoveRpc(id);
+        private void OnItemTriggered(int id) => ItemTriggerRpc(id);
+
+        [Rpc(SendTo.NotServer)]
+        private void ItemSpawnRpc(int id, int kind, Vector2 pos)
+        {
+            if (FieldItems.Instance != null) FieldItems.Instance.SpawnVisual((FieldItemKind)kind, id, pos);
+        }
+
+        [Rpc(SendTo.NotServer)]
+        private void ItemRemoveRpc(int id)
+        {
+            if (FieldItems.Instance != null) FieldItems.Instance.RemoveVisual(id);
+        }
+
+        [Rpc(SendTo.NotServer)]
+        private void ItemTriggerRpc(int id)
+        {
+            if (FieldItems.Instance != null) FieldItems.Instance.TriggerVisual(id);
         }
 
         private void OnCharacterDied(CharacterHealth health, bool fell)

@@ -34,6 +34,35 @@ namespace Noryangjin.Core
         private static readonly int[] Winners = { -1, -1, -1, -1, -1 };
 
         public static int SelectedRegion { get; set; } = -1;
+        public static bool IntroShown { get; set; }
+        public static bool EndingShown { get; set; }
+        public static bool UnlockShown { get; set; }
+        public static int PendingRegion { get; private set; } = -1;
+        public static int PendingTeam { get; private set; } = -1;
+
+        public static void SetPendingResult(int region, int team)
+        {
+            PendingRegion = region;
+            PendingTeam = team;
+        }
+
+        public static void ClearPendingResult()
+        {
+            PendingRegion = -1;
+            PendingTeam = -1;
+        }
+
+        public static bool AllNonFinalDone
+        {
+            get
+            {
+                for (int i = 0; i < Regions.Length; i++)
+                    if (!Regions[i].IsFinal && Winners[i] < 0) return false;
+                return true;
+            }
+        }
+
+        public static readonly string[] TeamIds = { "soldier", "citizen" };
 
         public static int Winner(int region) => region >= 0 && region < Winners.Length ? Winners[region] : -1;
 
@@ -88,6 +117,10 @@ namespace Noryangjin.Core
         {
             for (int i = 0; i < Winners.Length; i++) Winners[i] = -1;
             SelectedRegion = -1;
+            IntroShown = false;
+            EndingShown = false;
+            UnlockShown = false;
+            ClearPendingResult();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

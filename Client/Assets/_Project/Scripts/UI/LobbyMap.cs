@@ -18,12 +18,69 @@ namespace Noryangjin.UI
         private static readonly Color Locked = new Color32(130, 130, 130, 255);
 
         private readonly NetworkVariable<int> _results = new(0);
+        private readonly NetworkVariable<int> _storyScene = new(-1);
+        private readonly NetworkVariable<int> _storyLine = new(0);
+
+        private StoryPlayer _story;
 
         private GUIStyle _label, _info, _big, _button;
         private int _styleHeight;
         private int _hover = -1;
 
         private bool CanChoose => !NetSession.IsNetworked || IsServer;
+        private bool StoryPlaying => _story != null && _story.IsPlaying;
+
+        private void Awake() => _story = GetComponent<StoryPlayer>();
+
+        private void Start()
+        {
+            if (CanChoose) PlayAutoStory();
+        }
+
+        private readonly System.Collections.Generic.Queue<string> _storyQueue = new();
+
+        private void PlayAutoStory()
+        {
+            if (_story == null) return;
+            _storyQueue.Clear();
+
+            if (!Campaign.IntroShown)
+            {
+                _storyQueue.Enqueue("intro");
+                Campaign.IntroShown = true;
+            }
+
+            if (Campaign.PendingRegion >= 0 && Campaign.PendingTeam >= 0)
+            {
+                _storyQueue.Enqueue($"{Campaign.Regions[Campaign.PendingRegion].Id}_after_{Campaign.TeamIds[Campaign.PendingTeam]}");
+                Campaign.ClearPendingResult();
+            }
+
+            if (Campaign.AllNonFinalDone && !Campaign.UnlockShown && Campaign.FinalWinner < 0)
+            {
+                _storyQueue.Enqueue("noryangjin_unlock");
+                Campaign.UnlockShown = true;
+            }
+
+            int final = Campaign.FinalWinner;
+            if (final >= 0 && !Campaign.EndingShown)
+            {
+                _storyQueue.Enqueue("ending_" + Campaign.TeamIds[final]);
+                _storyQueue.Enqueue("outro");
+                Campaign.EndingShown = true;
+            }
+
+            PlayNextInQueue();
+        }
+
+        private void PlayNextInQueue()
+        {
+            while (_storyQueue.Count > 0)
+            {
+                string id = _storyQueue.Dequeue();
+                if (_story.Play(id, PlayNextInQueue)) return;
+            }
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -41,7 +98,20 @@ namespace Noryangjin.UI
 
         private void Update()
         {
-            if (IsSpawned && IsServer) _results.Value = Campaign.Pack();
+            if (IsSpawned && IsServer)
+            {
+                _results.Value = Campaign.Pack();
+                if (_story != null)
+                {
+                    _storyScene.Value = _story.IsPlaying ? _story.SceneIndex : -1;
+                    _storyLine.Value = _story.LineIndex;
+                }
+            }
+            else if (IsSpawned && _story != null)
+            {
+                _story.Interactive = false;
+                _story.SetState(_storyScene.Value, _storyLine.Value);
+            }
 
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) NetSession.ReturnToMenu(null);
@@ -49,7 +119,14 @@ namespace Noryangjin.UI
 
         private void StartRegion(int region)
         {
-            if (!CanChoose || !Campaign.IsPlayable(region)) return;
+            if (!CanChoose || StoryPlaying || !Campaign.IsPlayable(region)) return;
+            string before = Campaign.Regions[region].Id + "_before";
+            if (_story != null && _story.Has(before)) _story.Play(before, () => LoadRegion(region));
+            else LoadRegion(region);
+        }
+
+        private void LoadRegion(int region)
+        {
             Campaign.SelectedRegion = region;
             if (NetSession.IsNetworked)
                 NetworkManager.Singleton.SceneManager.LoadScene(NetSession.GameScene, LoadSceneMode.Single);
@@ -59,8 +136,9 @@ namespace Noryangjin.UI
 
         private void NewCampaign()
         {
-            if (!CanChoose) return;
+            if (!CanChoose || StoryPlaying) return;
             Campaign.Reset();
+            PlayAutoStory();
         }
 
         private void BuildStyles()
@@ -101,13 +179,14 @@ namespace Noryangjin.UI
                 var labelRect = new Rect(c.x + size * 0.8f, c.y - size, 200f, size * 2f);
                 Shadow(labelRect, r.Name, _label, MarkerColor(i));
 
-                if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && hit.Contains(mouse))
+                if (!StoryPlaying && Event.current.type == EventType.MouseDown && Event.current.button == 0 && hit.Contains(mouse))
                 {
                     StartRegion(i);
                     Event.current.Use();
                 }
             }
 
+            if (StoryPlaying) return;
             DrawInfoPanel(sw, sh);
             DrawFinal(sw, sh);
         }

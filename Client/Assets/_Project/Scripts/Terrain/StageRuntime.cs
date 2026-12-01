@@ -40,8 +40,15 @@ namespace Noryangjin.Terrain
                 return;
             }
 
-            int[] heights = StageGenerator.Generate(Campaign.Regions[region].Id);
-            StageGenerator.Paint(tilemap, heights, terrain.TopTile, terrain.FillTile);
+            StageGenerator.Layout layout = StageGenerator.Generate(Campaign.Regions[region].Id);
+            StageGenerator.Paint(tilemap, layout, terrain.TopTile, terrain.FillTile, terrain.AnchorTile);
+
+            var follow = Camera.main != null ? Camera.main.GetComponent<CameraFollow>() : null;
+            if (follow != null)
+            {
+                Rect b = follow.Bounds;
+                follow.Bounds = new Rect(0f, b.y, layout.Width, b.height);
+            }
 
             if (_background != null && region < _regionBackgrounds.Length && _regionBackgrounds[region] != null)
                 _background.sprite = _regionBackgrounds[region];

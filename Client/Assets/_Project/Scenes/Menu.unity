@@ -231,10 +231,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c93254f41c0705468c96a9c3d1e40c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Noryangjin.UI.MainMenu
-  _background: {fileID: 2800000, guid: 744a5d0775f34534893041e32a8d11f3, type: 3}
+  _background: {fileID: 2800000, guid: d03b635649bb3ea40a3de2b41fcb9f40, type: 3}
+  _splashTitle: {fileID: 2800000, guid: 9fe28210e076c1b4384e4043b3287510, type: 3}
   _networkPrefabs:
   - {fileID: 8559370206072425065, guid: d9d27db5ec17a384aabbed06b8f5bffe, type: 3}
   - {fileID: 2759305086978807983, guid: a44fa17705eb1814bb82424ed61447b3, type: 3}
+  _splashFadeIn: 0.8
+  _splashHold: 1.5
+  _splashFadeOut: 0.7
+  _menuFadeIn: 0.6
+  _buttonArea:
+    serializedVersion: 2
+    x: 0.52
+    y: 0.74
+    width: 0.45
+    height: 0.215
 --- !u!4 &2091184524
 Transform:
   m_ObjectHideFlags: 0
